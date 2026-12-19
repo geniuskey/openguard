@@ -24,11 +24,15 @@ type VerifyRecord struct {
 	Comparison   []Comparison        `json:"comparison"`
 }
 
-// Verify re-checks the built file and runs the same dynamic scenario that
-// the original went through, then evaluates the recipe's expectations.
+// Verify re-checks the built file statically, evaluates the recipe's
+// expectations against the observations of the observe stage, and compares
+// the original with the build.
 func Verify(c *Ctx) error {
 	if !c.Run.StageOK("build") {
 		return fmt.Errorf("build has not completed in this run")
+	}
+	if !c.Run.StageOK("observe") {
+		return fmt.Errorf("observe has not completed in this run")
 	}
 	bin := c.hardenedBinary()
 	var checks []model.Check
@@ -37,13 +41,13 @@ func Verify(c *Ctx) error {
 
 	c.logf("verify: clamav (hardened build)")
 	checks = append(checks, c.runClamAV("verify", "hardened", bin))
-	c.logf("verify: ELF symbols and strings (hardened build)")
+	c.logf("verify: binary symbols, imports and strings (hardened build)")
 	var biH *BinaryIndicators
-	if bi, err := scanELF(bin, c.Recipe.Analysis.TelemetrySymbols); err != nil {
+	if bi, err := scanBinary(bin, c.Recipe.Analysis.TelemetrySymbols); err != nil {
 		checks = append(checks, model.Check{ID: "binary.format", Area: "binary", Subject: "hardened", Result: model.Failed, Error: err.Error()})
 	} else {
 		biH = bi
-		p := filepath.Join(raw, "elf-hardened.json")
+		p := filepath.Join(raw, "binary-hardened.json")
 		_ = fsutil.WriteJSON(p, bi)
 		checks = append(checks, binaryIndicatorChecks("hardened", bi, c.Run.Rel(p))...)
 	}
@@ -52,20 +56,29 @@ func Verify(c *Ctx) error {
 	c.logf("verify: semgrep on the patched source")
 	checks = append(checks, c.runSemgrep("verify", "hardened", c.Run.Path("stages", "harden", "source")))
 
-	c.logf("verify: dynamic scenario on the hardened build (isolated, no network)")
-	obsH, err := c.runDynamic("verify", "hardened", bin)
-	if err != nil {
-		c.Run.Note("verify", "dynamic run (hardened) reported: %v", err)
+	// Observations from the observe stage.
+	var orec ObserveRecord
+	if err := fsutil.ReadJSON(c.Run.Path("stages", "observe", "record.json"), &orec); err != nil {
+		return err
 	}
-	checks = append(checks, c.dynamicChecks(obsH)...)
-
-	// Expectations need both observations.
-	obs := map[string]*Observation{"hardened": obsH}
-	var obsO Observation
-	if err := fsutil.ReadJSON(c.Run.Path("stages", "analyze", "dynamic", "original", "observation.json"), &obsO); err == nil {
-		obs["original"] = &obsO
+	var all []*Observation
+	var obsO, obsH *Observation
+	for _, ri := range orec.Runs {
+		var o Observation
+		if err := fsutil.ReadJSON(c.Run.Path(filepath.FromSlash(ri.Path)), &o); err != nil {
+			continue
+		}
+		all = append(all, &o)
+		if o.Environment == orec.Primary {
+			if o.Subject == "original" {
+				obsO = &o
+			} else {
+				obsH = &o
+			}
+		}
 	}
-	rec := VerifyRecord{Expectations: c.evaluateExpectations(obs)}
+	obs := map[string]*Observation{"original": obsO, "hardened": obsH}
+	rec := VerifyRecord{Expectations: c.evaluateExpectations(all, orec.Primary)}
 	ec := model.Check{ID: "network.expectations", Area: "network", Subject: "hardened", Required: true,
 		Title: "Recipe network expectations violated or unverified", RawOutputs: []string{"stages/verify/record.json"}}
 	held := 0
@@ -75,10 +88,10 @@ func Verify(c *Ctx) error {
 			held++
 		case "violated":
 			ec.Findings = append(ec.Findings, model.Finding{ID: "expectation." + e.ID, Severity: model.SevHigh, Basis: "dynamic",
-				Title: fmt.Sprintf("%s (%s): %s — %d matching attempt(s)", e.ID, e.Subject, e.Describe, e.Count), Evidence: e.Evidence})
+				Title: fmt.Sprintf("%s (%s, %s): %s — %d matching attempt(s)", e.ID, e.Subject, e.Environment, e.Describe, e.Count), Evidence: e.Evidence})
 		default:
 			ec.Findings = append(ec.Findings, model.Finding{ID: "expectation." + e.ID, Severity: model.SevMedium, Basis: "dynamic",
-				Title: fmt.Sprintf("%s (%s): not verified", e.ID, e.Subject), Evidence: e.Evidence})
+				Title: fmt.Sprintf("%s (%s, %s): not verified", e.ID, e.Subject, e.Environment), Evidence: e.Evidence})
 		}
 	}
 	if len(ec.Findings) > 0 {
@@ -94,7 +107,7 @@ func Verify(c *Ctx) error {
 
 	// Side-by-side comparison.
 	var biO BinaryIndicators
-	_ = fsutil.ReadJSON(c.Run.Path("stages", "analyze", "raw", "elf-original.json"), &biO)
+	_ = fsutil.ReadJSON(c.Run.Path("stages", "analyze", "raw", "binary-original.json"), &biO)
 	rec.Comparison = compare(c, obs["original"], obsH, &biO, biH)
 	if err := fsutil.WriteJSON(c.Run.Path("stages", "verify", "record.json"), rec); err != nil {
 		return err
@@ -125,12 +138,13 @@ func compare(c *Ctx, o, h *Observation, bo, bh *BinaryIndicators) []Comparison {
 	add("Workload (pane) egress attempts", attemptsIn(o, "", "workload"), attemptsIn(h, "", "workload"))
 	add("Direct IP sockets opened by the program", fmt.Sprint(countSelfSockets(c, o)), fmt.Sprint(countSelfSockets(c, h)))
 	add("IP listeners", fmt.Sprint(len(o.IPListeners)), fmt.Sprint(len(h.IPListeners)))
-	add("Local IPC sockets bound", fmt.Sprint(len(o.UnixListeners)), fmt.Sprint(len(h.UnixListeners)))
+	add("Local IPC endpoints (unix sockets / named pipes)", fmt.Sprint(len(o.UnixListeners)), fmt.Sprint(len(h.UnixListeners)))
+	add("DNS lookups by the program", fmt.Sprint(countSelfDNS(o)), fmt.Sprint(countSelfDNS(h)))
 	add("Functional checks", funcSummary(o), funcSummary(h))
-	add("Server peak memory after idle (VmHWM)", o.Resources["VmHWM"], h.Resources["VmHWM"])
+	add("Server peak memory after idle (kB)", o.Resources["peak_memory_kb"], h.Resources["peak_memory_kb"])
 	add("Files written in fresh HOME", fmt.Sprint(len(o.FilesChanged)), fmt.Sprint(len(h.FilesChanged)))
 	for _, st := range []string{"cmd_update", "cmd_manifests", "cmd_plugin", "cmd_version"} {
-		add("Command "+st+" (exit code, first line)", stepSummary(c, "analyze", "original", st, o), stepSummary(c, "verify", "hardened", st, h))
+		add("Command "+st+" (exit code, first line)", stepSummary(c, o, st), stepSummary(c, h, st))
 	}
 	if bo != nil && bh != nil {
 		add("URL hosts embedded in binary", hostList(bo.Hosts), hostList(bh.Hosts))
@@ -176,7 +190,7 @@ func attemptsIn(o *Observation, phase, origin string) string {
 func countSelfSockets(c *Ctx, o *Observation) int {
 	n := 0
 	for _, s := range o.InetSockets {
-		if c.isSelfExe(s.Exe) {
+		if c.isSelfExe(s.Exe) && !isLoopback(s.Address) {
 			n++
 		}
 	}
@@ -195,14 +209,24 @@ func funcSummary(o *Observation) string {
 	return fmt.Sprintf("%d passed, %d failed", p, f)
 }
 
-func stepSummary(c *Ctx, stage, subject, step string, o *Observation) string {
+func countSelfDNS(o *Observation) int {
+	n := 0
+	for _, q := range o.DNSQueries {
+		if q.Self {
+			n++
+		}
+	}
+	return n
+}
+
+func stepSummary(c *Ctx, o *Observation, step string) string {
 	rc := "not run"
 	for _, s := range o.Steps {
 		if s.Step == step {
 			rc = fmt.Sprintf("exit %d", s.RC)
 		}
 	}
-	dir := c.Run.Path("stages", stage, "dynamic", subject, "steps")
+	dir := c.Run.Path(filepath.FromSlash(o.RawDir), "steps")
 	text := ""
 	for _, ext := range []string{".err", ".out"} {
 		if b, err := os.ReadFile(filepath.Join(dir, step+ext)); err == nil && strings.TrimSpace(string(b)) != "" {

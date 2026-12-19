@@ -16,8 +16,23 @@ jobs:
           go-version-file: go.mod
       - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
+      - name: Vet for Windows (host executor, og-observe)
+        run: GOOS=windows go vet ./...
       - run: go test ./...
-      - run: go build -o bin/openguard ./cmd/openguard
+      - run: go build -o bin/ ./cmd/...
+      - name: Lint scenario and VM scripts
+        run: |
+          for f in recipes/*/*/scripts/*.sh sandbox/vm/*.sh .github/scripts/*.sh; do bash -n "$f"; done
+      - name: Parse PowerShell scripts
+        shell: pwsh
+        run: |
+          $bad = 0
+          foreach ($f in Get-ChildItem -Recurse -Include *.ps1 recipes, sandbox) {
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errs)
+            foreach ($e in $errs) { Write-Host "$($f.FullName):$($e.Extent.StartLineNumber): $($e.Message)"; $bad++ }
+          }
+          if ($bad) { exit 1 }
       - name: Validate recipes
         run: for r in recipes/*/*/; do ./bin/openguard validate "$r"; done
       - name: Build catalog site

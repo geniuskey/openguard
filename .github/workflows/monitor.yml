@@ -1,0 +1,21 @@
+# Daily check for new upstream stable releases of every recipe. Opens one
+# issue per new release with the commands to start porting. It changes no
+# files and builds nothing.
+name: Upstream monitor
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: .github/scripts/monitor.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

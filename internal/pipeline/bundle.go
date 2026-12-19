@@ -30,7 +30,7 @@ func Bundle(c *Ctx) error {
 		return err
 	}
 	r := c.Recipe
-	name := fmt.Sprintf("%s-%s-%s-%s-%s", r.Distribution.Name, r.Upstream.Version, c.Profile, r.Target.OS, r.Target.Arch)
+	name := fmt.Sprintf("%s-%s-%s-%s-%s", r.Distribution.Name, r.Upstream.Version, c.Profile, r.Target.OS(), r.Target.Arch())
 	dir := c.Run.Path("bundle", name)
 	_ = os.RemoveAll(c.Run.Path("bundle"))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -45,6 +45,15 @@ func Bundle(c *Ctx) error {
 	// 1. the built file
 	if err := cp(c.hardenedBinary(), filepath.Base(r.Target.Artifact), 0o755); err != nil {
 		return err
+	}
+	// files that ship next to it (for example the ConPTY host on Windows)
+	for _, extra := range r.Target.Ship {
+		src := c.Run.Path("stages", "build", "out", filepath.FromSlash(extra))
+		if err := fsutil.CopyTree(src, filepath.Join(dir, filepath.FromSlash(extra))); err != nil {
+			if err := cp(src, filepath.FromSlash(extra), 0o755); err != nil {
+				return err
+			}
+		}
 	}
 	// 2. upstream licence files, unmodified
 	for _, lf := range r.License.Files {
@@ -74,7 +83,7 @@ func Bundle(c *Ctx) error {
 		return err
 	}
 	// 5. build recipe and environment
-	for _, f := range []string{r.Images.Builder, r.Build.Fetch, r.Build.Script, "zig-packages.txt", "recipe.yaml"} {
+	for _, f := range []string{r.Target.Builder, r.Build.FetchBuilder, r.Build.Fetch, r.Target.Toolchain, r.Target.Script, "zig-packages.txt", "recipe.yaml"} {
 		if f == "" || !fsutil.Exists(filepath.Join(r.Dir, f)) {
 			continue
 		}
@@ -261,7 +270,7 @@ func (c *Ctx) changesMarkdown(d *ReportDoc, patches []string) string {
 	w := func(f string, a ...any) { fmt.Fprintf(&b, f, a...) }
 	w("# %s %s — %s\n\n", r.Distribution.Name, r.Upstream.Version, d.Profile.Title)
 	w("%s\n\n", strings.TrimSpace(r.Distribution.Notice))
-	w("- Upstream: %s, tag `%s`, commit `%s`\n- Upstream licence: %s\n- Platform: %s\n\n", r.Upstream.Repo, r.Upstream.Tag, r.Upstream.Commit, r.License.SPDX, r.Target.Platform())
+	w("- Upstream: %s, tag `%s`, commit `%s`\n- Upstream licence: %s\n- Platform: %s\n\n", r.Upstream.Repo, r.Upstream.Tag, r.Upstream.Commit, r.License.SPDX, r.Target.Platform)
 	w("## Changes made to the upstream source\n\nAll changes are in `PATCHES.diff` (also split per item in `patches/`). The modified files carry the change in place; `source/` holds the complete modified source.\n\n")
 	for _, p := range d.Policies {
 		w("### %s — %s\n\n- Status: %s (static: %s, dynamic: %s)\n- Why: %s\n", p.ID, p.Title, p.Status, p.StaticCheck, p.DynamicCheck, p.Reason)
@@ -310,10 +319,15 @@ func (c *Ctx) buildMarkdown(d *ReportDoc, name string) string {
 	w("\nToolchain:\n\n```text\n%s\n```\n\n", bi.Toolchain)
 	w("## Steps\n\n1. Check out `%s` at the commit above (hooks disabled) and verify the tag still resolves to it.\n", r.Upstream.Repo)
 	w("2. Apply `patches/*` in order with `git apply` (they must apply without fuzz).\n")
-	w("3. Build the builder image from `build/%s` (base image pinned by digest, Zig pinned by SHA-256).\n", filepath.Base(r.Images.Builder))
-	w("4. Run `build/%s` **with network** to vendor Rust crates (`cargo vendor --locked`) and fetch the Zig packages in `build/zig-packages.txt` (each hash compared with the upstream `build.zig.zon`). Nothing from the project is executed in this step.\n", filepath.Base(r.Build.Fetch))
-	w("5. Run `build/%s` **with `--network none`**, as uid 1000 with all capabilities dropped, a read-only root filesystem and a fresh target volume.\n\n", filepath.Base(r.Build.Script))
-	w("With OpenGuard: `openguard run %s --profile %s`.\n\nBit-for-bit reproducibility is not claimed unless stated in the report.\n", d.Recipe.Path, d.Profile.ID)
+	w("3. Run `build/%s` **with network** in a container from `build/%s` to vendor Rust crates (`cargo vendor --locked`) and fetch the Zig packages in `build/zig-packages.txt` (each hash compared with the upstream `build.zig.zon`). Nothing from the project is executed in this step.\n", filepath.Base(r.Build.Fetch), filepath.Base(r.Build.FetchBuilder))
+	if r.Target.Executor == "host" {
+		w("4. On a fresh, disposable %s VM: install the pinned toolchain with `build/%s`, then block outbound traffic (OpenGuard's `sandbox/windows/isolate.ps1`; the engine verifies the firewall state and that a direct connection fails).\n", r.Target.OS(), filepath.Base(r.Target.Toolchain))
+		w("5. Run `build/%s` on that VM with the network blocked.\n\n", filepath.Base(r.Target.Script))
+	} else {
+		w("4. Build the builder image from `build/%s` for `%s` (base image pinned by digest, Zig pinned by SHA-256).\n", filepath.Base(r.Target.Builder), r.Target.DockerPlatform())
+		w("5. Run `build/%s` **with `--network none`**, as uid 1000 with all capabilities dropped, a read-only root filesystem and a fresh target volume.\n\n", filepath.Base(r.Target.Script))
+	}
+	w("With OpenGuard: `openguard run %s --target %s --profile %s`.\n\nBit-for-bit reproducibility is not claimed unless stated in the report.\n", d.Recipe.Path, r.Target.Platform, d.Profile.ID)
 	return b.String()
 }
 
@@ -326,7 +340,7 @@ func (c *Ctx) writeProvenance(dir string, d *ReportDoc, name string) error {
 	deps := []map[string]any{
 		{"uri": "git+" + r.Upstream.Repo + "@refs/tags/" + r.Upstream.Tag, "digest": map[string]string{"gitCommit": r.Upstream.Commit}},
 		{"uri": "openguard-recipe:" + d.Recipe.Path, "digest": map[string]string{"sha256": d.Recipe.SHA256}},
-		{"uri": "builder-dockerfile:" + r.Images.Builder, "digest": map[string]string{"sha256": bi.BuilderDockerfile}},
+		{"uri": "builder:" + r.Target.Executor + ":" + r.Target.Builder + r.Target.Script, "digest": map[string]string{"sha256": firstNonEmpty(bi.BuilderDockerfile, c.Run.Manifest.Inputs["build.script"])}},
 		{"uri": "vendored-dependencies", "digest": map[string]string{"sha256": bi.DepsDigest}},
 	}
 	for k, v := range d.Run.Inputs {
@@ -353,4 +367,13 @@ func (c *Ctx) writeProvenance(dir string, d *ReportDoc, name string) error {
 		"_openguard_note": "UNSIGNED. This statement is produced on a local machine and carries no signature; it documents, it does not attest.",
 	}
 	return fsutil.WriteJSON(filepath.Join(dir, "provenance.intoto.json"), stmt)
+}
+
+func firstNonEmpty(v ...string) string {
+	for _, s := range v {
+		if s != "" {
+			return s
+		}
+	}
+	return ""
 }

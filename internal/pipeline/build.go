@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -31,91 +32,158 @@ type BuildInfo struct {
 	Output            model.Artifact    `json:"output"`
 	UnitTests         string            `json:"unit_tests,omitempty"`
 	Toolchain         string            `json:"toolchain"`
+	Executor          string            `json:"executor"`
+	Shipped           []model.Artifact  `json:"shipped,omitempty"`
 }
 
-// BuildStage fetches dependencies (network on, nothing executed) and then
-// builds the patched source in a container with no network.
+// builderImage builds (or reuses) an image from a recipe Dockerfile for a
+// docker platform ("" = the host's). The tag carries the Dockerfile digest.
+func (c *Ctx) builderImage(stage, dockerfile, platform string) (tag, ref, dfSum, base string, err error) {
+	df := filepath.Join(c.Recipe.Dir, dockerfile)
+	dfSum, _, err = fsutil.SHA256File(df)
+	if err != nil {
+		return
+	}
+	if b, rerr := os.ReadFile(df); rerr == nil {
+		if m := regexp.MustCompile(`(?m)^FROM\s+(\S+)`).FindSubmatch(b); m != nil {
+			base = string(m[1])
+		}
+	}
+	suffix := "native"
+	if platform != "" {
+		suffix = strings.ReplaceAll(platform, "/", "-")
+	}
+	tag = fmt.Sprintf("openguard/builder-%s:%s-%s", c.Recipe.ID, dfSum[:12], suffix)
+	if _, ierr := sandbox.Docker(c.Context, "image", "inspect", tag); ierr != nil {
+		c.logf("%s: building image %s", stage, tag)
+		lf, _ := sandbox.OpenLog(c.Run.Path("stages", stage, "logs", "builder-image.log"))
+		_, err = sandbox.BuildImageOpts(c.Context, sandbox.BuildOpts{Tag: tag, Dockerfile: df, Context: c.Recipe.Dir, Platform: platform}, lf)
+		lf.Close()
+		if err != nil {
+			return
+		}
+	}
+	id, _ := sandbox.Docker(c.Context, "image", "inspect", "--format", "{{.Id}}", tag)
+	ref = tag + "@" + strings.TrimSpace(id)
+	return
+}
+
+// buildInContainer runs the recipe's build script in the builder image for
+// the target platform, with no network.
+func (c *Ctx) buildInContainer(info *BuildInfo, env map[string]string, src, deps, out string, timeout time.Duration, logPath string) error {
+	r, t := c.Recipe, c.Recipe.Target
+	tag, ref, dfSum, base, err := c.builderImage("build", t.Builder, t.DockerPlatform())
+	if err != nil {
+		return err
+	}
+	info.BuilderImage, info.BuilderDockerfile, info.BuilderBase = ref, dfSum, base
+	c.Run.Manifest.Images["builder"] = ref
+	c.Run.Manifest.Inputs["builder.dockerfile"] = dfSum
+	vol := "og-target-" + strings.ToLower(c.Run.Manifest.ID)
+	if err := sandbox.EnsureVolume(c.Context, vol, Images["debian"], "1000:1000"); err != nil {
+		return err
+	}
+	defer sandbox.RemoveVolume(c.Context, vol)
+	mem, cpus := r.Build.Memory, r.Build.CPUs
+	if mem == "" {
+		mem = "6g"
+	}
+	if cpus == "" {
+		cpus = strconv.Itoa(c.Jobs)
+	}
+	c.logf("build: compiling %s (network none)", t.Platform)
+	info.Network["build"] = "none"
+	return c.container("build", sandbox.Spec{Name: "og-build", Image: tag, Env: env, Platform: t.DockerPlatform(),
+		Command: []string{"/og/recipe/" + t.Script},
+		Mounts: []sandbox.Mount{{Source: src, Target: "/og/src"}, {Source: deps, Target: "/og/cache", ReadOnly: true},
+			{Source: vol, Target: "/og/target", Volume: true}, {Source: out, Target: "/og/out"},
+			{Source: r.Dir, Target: "/og/recipe", ReadOnly: true}},
+		TmpfsSize: "4g", TmpfsExec: true, Memory: mem, CPUs: cpus, PIDs: 4096, Timeout: timeout}, logPath)
+}
+
+// buildOnHost runs the build script directly on a disposable VM whose
+// outbound network the engine has verified to be blocked.
+func (c *Ctx) buildOnHost(info *BuildInfo, env map[string]string, src, deps, out string, timeout time.Duration, logPath string) error {
+	r, t := c.Recipe, c.Recipe.Target
+	iso, err := HostIsolation(c.Context)
+	if err != nil {
+		info.Network["build"] = "not isolated"
+		return fmt.Errorf("host executor refused: %w", err)
+	}
+	c.recordHostIsolation(iso)
+	info.Network["build"] = iso.Summary
+	info.BuilderImage = "host: " + iso.Summary
+	target, work := c.Run.Path("stages", "build", "target"), c.Run.Path("stages", "build", "work")
+	if root := c.shortBuildRoot(); root != "" {
+		target, work = filepath.Join(root, "t"), filepath.Join(root, "w")
+		defer os.RemoveAll(root)
+	}
+	_ = os.MkdirAll(target, 0o755)
+	defer os.RemoveAll(target)
+	env["OG_SRC"], env["OG_CACHE"], env["OG_OUT"], env["OG_TARGET_DIR"] = src, deps, out, target
+	env["OG_RECIPE"], env["OG_EXTRA"] = r.Dir, c.Run.Path("inputs", "extra")
+	env["OG_WORK"] = work
+	_ = os.MkdirAll(env["OG_WORK"], 0o755)
+	defer os.RemoveAll(env["OG_WORK"])
+	lf, _ := sandbox.OpenLog(logPath)
+	defer lf.Close()
+	c.logf("build: compiling %s on the isolated host (%s)", t.Platform, iso.Summary)
+	rec, err := sandbox.RunHost(c.Context, sandbox.HostSpec{Name: "og-build", Command: scriptCommand(filepath.Join(r.Dir, t.Script)),
+		Env: env, Dir: src, Timeout: timeout, Stdout: lf, Stderr: lf, Isolation: iso.Summary})
+	c.Run.AddContainer("build", rec)
+	if err != nil {
+		return err
+	}
+	// The build ran with the VM's (administrator) rights: check that the
+	// isolation is still in place afterwards, or the build is not trusted.
+	if _, err := HostIsolation(c.Context); err != nil {
+		info.Network["build"] = "isolation changed during the build"
+		return fmt.Errorf("host isolation no longer holds after the build: %w", err)
+	}
+	return nil
+}
+
+// BuildStage builds the patched source with no network: in a container
+// (docker executor) or directly on a disposable, firewalled VM (host
+// executor, Windows).
 func BuildStage(c *Ctx) error {
 	if !c.Run.StageOK("harden") {
 		return fmt.Errorf("harden has not completed in this run")
 	}
+	if !c.Run.StageOK("fetch") {
+		return fmt.Errorf("fetch has not completed in this run")
+	}
 	r := c.Recipe
+	t := r.Target
 	start := time.Now()
-	info := BuildInfo{Env: map[string]string{}, Network: map[string]string{}, Started: now()}
+	info := BuildInfo{Env: map[string]string{}, Network: map[string]string{}, Started: now(), Executor: t.Executor}
 	var rec CollectRecord
 	if err := fsutil.ReadJSON(c.Run.Path("stages", "collect", "record.json"), &rec); err != nil {
 		return err
 	}
 	info.SourceDateEpoch = rec.CommitTime
-
-	// 1. Builder image from the recipe's Dockerfile (base pinned by digest).
-	df := filepath.Join(r.Dir, r.Images.Builder)
-	dfSum, _, err := fsutil.SHA256File(df)
-	if err != nil {
+	var fr FetchRecord
+	if err := fsutil.ReadJSON(c.Run.Path("stages", "fetch", "record.json"), &fr); err != nil {
 		return err
 	}
-	info.BuilderDockerfile = dfSum
-	if b, err := os.ReadFile(df); err == nil {
-		if m := regexp.MustCompile(`(?m)^FROM\s+(\S+)`).FindSubmatch(b); m != nil {
-			info.BuilderBase = string(m[1])
-		}
-	}
-	tag := fmt.Sprintf("openguard/builder-%s:%s", r.ID, dfSum[:12])
-	if _, err := sandbox.Docker(c.Context, "image", "inspect", tag); err != nil {
-		c.logf("build: building builder image %s", tag)
-		lf, _ := sandbox.OpenLog(c.Run.Path("stages", "build", "logs", "builder-image.log"))
-		_, err := sandbox.BuildImage(c.Context, tag, df, r.Dir, lf)
-		lf.Close()
-		if err != nil {
-			return err
-		}
-	}
-	id, _ := sandbox.Docker(c.Context, "image", "inspect", "--format", "{{.Id}}", tag)
-	info.BuilderImage = tag + "@" + strings.TrimSpace(id)
-	c.Run.Manifest.Images["builder"] = info.BuilderImage
-	c.Run.Manifest.Inputs["builder.dockerfile"] = dfSum
-
-	// 2. Fetch: dependency cache keyed by lockfile + recipe fetch inputs.
-	keyParts := []string{}
-	for _, f := range []string{"Cargo.lock"} {
-		if s, _, err := fsutil.SHA256File(filepath.Join(c.sourceDir(), f)); err == nil {
-			keyParts = append(keyParts, s)
-		}
-	}
-	for _, f := range []string{r.Build.Fetch, "zig-packages.txt"} {
-		if s, _, err := fsutil.SHA256File(filepath.Join(r.Dir, f)); err == nil {
-			keyParts = append(keyParts, s)
-		}
-	}
-	key := fsutil.SHA256Bytes([]byte(strings.Join(keyParts, "|")))[:16]
-	info.DepsCacheKey = key
-	deps := filepath.Join(c.CacheDir, "deps", r.ID+"-"+key)
+	deps := filepath.Join(c.CacheDir, "deps", fr.CacheDir)
 	if !fsutil.Exists(filepath.Join(deps, ".complete")) {
-		_ = os.RemoveAll(deps)
-		_ = os.MkdirAll(deps, 0o777)
-		c.logf("build: fetching dependencies (network enabled; downloads only)")
-		err := c.container("build", sandbox.Spec{Name: "og-fetch", Image: tag, Network: true,
-			Command: []string{"/og/recipe/" + r.Build.Fetch},
-			Mounts: []sandbox.Mount{{Source: c.sourceDir(), Target: "/og/src", ReadOnly: true},
-				{Source: deps, Target: "/og/cache"}, {Source: r.Dir, Target: "/og/recipe", ReadOnly: true}},
-			TmpfsSize: "3g", TmpfsExec: true, Memory: "4g", CPUs: "4", Timeout: 30 * time.Minute},
-			c.Run.Path("stages", "build", "logs", "fetch.log"))
-		if err != nil {
-			return fmt.Errorf("fetch: %w", err)
-		}
-		_ = os.WriteFile(filepath.Join(deps, ".complete"), []byte(now()), 0o644)
+		return fmt.Errorf("dependency cache %s is missing (run the fetch stage on this machine, or copy work/cache along with the run)", fr.CacheDir)
 	}
-	info.Network["fetch"] = "enabled (cargo vendor --locked, zig fetch with pinned hashes)"
-	info.DepsDigest, _, _ = fsutil.TreeDigest(deps, ".complete")
-	c.Run.Manifest.Inputs["build.deps_digest"] = info.DepsDigest
-	_ = c.Run.Save()
+	if d, _, _ := fsutil.TreeDigest(deps, ".complete"); d != fr.DepsDigest {
+		return fmt.Errorf("dependency cache %s changed since fetch (digest %s, fetch recorded %s)", fr.CacheDir, d, fr.DepsDigest)
+	}
+	info.DepsCacheKey, info.DepsDigest = fr.CacheKey, fr.DepsDigest
+	info.Network["fetch"] = fr.Network
 
-	// 3. Build with no network into a fresh target volume.
 	out := c.Run.Path("stages", "build", "out")
 	_ = os.RemoveAll(out)
 	_ = os.MkdirAll(out, 0o777)
 	_ = os.Chmod(out, 0o777)
 	src := c.Run.Path("stages", "build", "source")
+	if root := c.shortBuildRoot(); root != "" {
+		src = filepath.Join(root, "src")
+	}
 	_ = os.RemoveAll(src)
 	if err := fsutil.CopyTree(c.Run.Path("stages", "harden", "source"), src); err != nil {
 		return err
@@ -126,44 +194,38 @@ func BuildStage(c *Ctx) error {
 		}
 		return nil
 	})
-	vol := "og-target-" + strings.ToLower(c.Run.Manifest.ID)
-	if err := sandbox.EnsureVolume(c.Context, vol, Images["debian"], "1000:1000"); err != nil {
-		return err
-	}
-	defer sandbox.RemoveVolume(c.Context, vol)
-	env := map[string]string{"SOURCE_DATE_EPOCH": strconv.FormatInt(rec.CommitTime, 10), "OG_JOBS": strconv.Itoa(c.Jobs)}
+	env := map[string]string{"SOURCE_DATE_EPOCH": strconv.FormatInt(rec.CommitTime, 10), "OG_JOBS": strconv.Itoa(c.Jobs), "OG_TRIPLE": t.Triple}
 	for k, v := range r.Build.Env {
 		env[k] = v
 	}
 	if r.Build.RunTests {
 		env["OG_RUN_TESTS"] = "1"
 	}
-	info.Env = env
-	mem, cpus := r.Build.Memory, r.Build.CPUs
-	if mem == "" {
-		mem = "6g"
-	}
-	if cpus == "" {
-		cpus = strconv.Itoa(c.Jobs)
+	for k, f := range map[string]string{"build.script": t.Script, "build.toolchain": t.Toolchain} {
+		if f != "" {
+			if sum, _, err := fsutil.SHA256File(filepath.Join(r.Dir, f)); err == nil {
+				c.Run.Manifest.Inputs[k] = sum
+			}
+		}
 	}
 	timeout := time.Duration(r.Build.TimeoutMins) * time.Minute
 	if timeout == 0 {
 		timeout = 90 * time.Minute
 	}
-	c.logf("build: compiling (network none)")
-	err = c.container("build", sandbox.Spec{Name: "og-build", Image: tag, Env: env,
-		Command: []string{"/og/recipe/" + r.Build.Script},
-		Mounts: []sandbox.Mount{{Source: src, Target: "/og/src"}, {Source: deps, Target: "/og/cache", ReadOnly: true},
-			{Source: vol, Target: "/og/target", Volume: true}, {Source: out, Target: "/og/out"},
-			{Source: r.Dir, Target: "/og/recipe", ReadOnly: true}},
-		TmpfsSize: "4g", TmpfsExec: true, Memory: mem, CPUs: cpus, PIDs: 4096, Timeout: timeout},
-		c.Run.Path("stages", "build", "logs", "build.log"))
-	info.Network["build"] = "none"
+	var err error
+	logPath := c.Run.Path("stages", "build", "logs", "build.log")
+	switch t.Executor {
+	case "host":
+		err = c.buildOnHost(&info, env, src, deps, out, timeout, logPath)
+	default:
+		err = c.buildInContainer(&info, env, src, deps, out, timeout, logPath)
+	}
+	info.Env = env
 	info.Duration = time.Since(start).Round(time.Second).String()
 	var checks []model.Check
 	bc := model.Check{ID: "build.reproduce", Area: "provenance", Subject: "hardened", Required: true,
 		Title: "Isolated build failed", RawOutputs: []string{"stages/build/logs/build.log"},
-		Conditions: map[string]string{"network": "none", "builder": info.BuilderImage}}
+		Conditions: map[string]string{"network": info.Network["build"], "builder": info.BuilderImage, "executor": t.Executor}}
 	artifact := c.hardenedBinary()
 	if err != nil || !fsutil.Exists(artifact) {
 		bc.Result, bc.Severity = model.Detected, model.SevHigh
@@ -180,6 +242,19 @@ func BuildStage(c *Ctx) error {
 	sum, size, _ := fsutil.SHA256File(artifact)
 	info.Output = model.Artifact{Name: filepath.Base(artifact), Path: c.Run.Rel(artifact), SHA256: sum, Size: size, Role: "hardened_build"}
 	c.Run.Manifest.Outputs["build."+filepath.Base(artifact)] = sum
+	for _, extra := range t.Ship {
+		p := filepath.Join(out, filepath.FromSlash(extra))
+		if !fsutil.Exists(p) {
+			return fmt.Errorf("build output lacks %s (targets.ship)", extra)
+		}
+		d, n, _ := fsutil.TreeDigest(p)
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			d, _, _ = fsutil.SHA256File(p)
+			n = 1
+		}
+		c.Run.Manifest.Outputs["build.ship."+extra] = d
+		info.Shipped = append(info.Shipped, model.Artifact{Name: extra, Path: c.Run.Rel(p), SHA256: d, Size: int64(n), Role: "shipped_with_build"})
+	}
 	tc, _ := os.ReadFile(filepath.Join(out, "toolchain.txt"))
 	info.Toolchain = strings.TrimSpace(string(tc))
 	bc.Result = model.NotDetected
@@ -351,4 +426,14 @@ func (c *Ctx) licenseInventory(deps string) model.Check {
 	}
 	ck.Limits = []string{"Covers Rust crates vendored by cargo. Zig packages and vendored C/Zig sources (libghostty-vt, highway, wuffs, zlib, uucode ...) are listed in the build record but their licenses are not parsed automatically."}
 	return ck
+}
+
+// shortBuildRoot is a short directory for host builds on Windows, where
+// deep cargo and zig paths under the run directory would pass the 260
+// character path limit. Empty elsewhere.
+func (c *Ctx) shortBuildRoot() string {
+	if c.Recipe.Target.Executor != "host" || runtime.GOOS != "windows" {
+		return ""
+	}
+	return filepath.Join(filepath.VolumeName(c.Run.Dir)+string(filepath.Separator), "og", "b")
 }

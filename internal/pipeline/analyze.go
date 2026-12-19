@@ -10,8 +10,9 @@ import (
 )
 
 // Analyze records the original state: static analysis of the pinned source,
-// supply-chain checks, and static + dynamic analysis of the upstream release
-// binary. Nothing is changed in this stage.
+// supply-chain checks, and static analysis of the upstream build for the
+// target. Nothing is changed or executed in this stage; the original's
+// behaviour is observed in the observe stage.
 func Analyze(c *Ctx) error {
 	if !c.Run.StageOK("collect") {
 		return fmt.Errorf("collect has not completed in this run")
@@ -66,24 +67,17 @@ func Analyze(c *Ctx) error {
 	} else {
 		c.logf("analyze: clamav (%s)", asset.Name)
 		checks = append(checks, c.runClamAV("analyze", "original", bin))
-		c.logf("analyze: ELF symbols and strings (%s)", asset.Name)
-		if bi, err := scanELF(bin, c.Recipe.Analysis.TelemetrySymbols); err != nil {
+		c.logf("analyze: binary symbols, imports and strings (%s)", asset.Name)
+		if bi, err := scanBinary(bin, c.Recipe.Analysis.TelemetrySymbols); err != nil {
 			checks = append(checks, model.Check{ID: "binary.format", Area: "binary", Subject: "original", Result: model.Failed, Error: err.Error()})
 		} else {
-			raw := filepath.Join(rawDir, "elf-original.json")
+			raw := filepath.Join(rawDir, "binary-original.json")
 			_ = fsutil.WriteJSON(raw, bi)
 			checks = append(checks, binaryIndicatorChecks("original", bi, c.Run.Rel(raw))...)
 		}
 		c.logf("analyze: syft (%s)", asset.Name)
 		checks = append(checks, c.runSyft("analyze", "original", bin, true))
 
-		// Dynamic: the original as users download it.
-		c.logf("analyze: dynamic scenario on the original binary (isolated, no network)")
-		obs, err := c.runDynamic("analyze", "original", bin)
-		if err != nil {
-			c.Run.Note("analyze", "dynamic run (original) reported: %v", err)
-		}
-		checks = append(checks, c.dynamicChecks(obs)...)
 	}
 	return c.writeChecks("analyze", checks)
 }

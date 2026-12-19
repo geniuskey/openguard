@@ -1,5 +1,5 @@
 // Package pipeline implements the OpenGuard stages: collect, analyze,
-// harden, build, verify, report and bundle. Each stage reads what earlier
+// harden, fetch, build, observe, verify, report and bundle. Each stage reads what earlier
 // stages wrote into the run directory and writes its own outputs and a
 // checks.json; nothing is passed in memory between stages, so any stage can
 // be re-run on its own and every intermediate result stays on disk as
@@ -66,7 +66,9 @@ var Registry = map[string]StageFunc{
 	"collect": Collect,
 	"analyze": Analyze,
 	"harden":  Harden,
+	"fetch":   Fetch,
 	"build":   BuildStage,
+	"observe": Observe,
 	"verify":  Verify,
 	"report":  Report,
 	"bundle":  Bundle,
@@ -151,19 +153,52 @@ func git(ctx context.Context, dir string, args ...string) (string, error) {
 // sourceDir is the pristine upstream checkout.
 func (c *Ctx) sourceDir() string { return c.Run.Path("inputs", "source") }
 
-// originalBinary is the upstream release asset marked analyze: true.
+// originalBinary is the upstream build of the selected target: the release
+// asset itself, or the member extracted from it when it is an archive.
 func (c *Ctx) originalBinary() (recipe.ReleaseAsset, string, bool) {
-	for _, a := range c.Recipe.Upstream.Release {
-		if a.Analyze {
-			return a, c.Run.Path("inputs", "release", a.Name), true
-		}
+	t := c.Recipe.Target
+	a, ok := c.Recipe.Asset(t.Original)
+	if !ok {
+		return a, "", false
 	}
-	return recipe.ReleaseAsset{}, "", false
+	if t.OriginalMember != "" {
+		return a, filepath.Join(c.originalDir(), filepath.FromSlash(t.OriginalMember)), true
+	}
+	return a, c.Run.Path("inputs", "release", a.Name), true
+}
+
+// originalDir holds the extracted archive of the original (all members, as
+// upstream ships them), or just the asset.
+func (c *Ctx) originalDir() string {
+	t := c.Recipe.Target
+	if t.OriginalMember != "" {
+		return c.Run.Path("inputs", "release", t.Original+".d")
+	}
+	return c.Run.Path("inputs", "release")
 }
 
 // hardenedBinary is the build output.
 func (c *Ctx) hardenedBinary() string {
 	return c.Run.Path("stages", "build", "out", filepath.Base(c.Recipe.Target.Artifact))
+}
+
+// isSelf reports whether an executable path or name is the program under
+// test (dynamic.self_names, compared without directory and .exe suffix).
+func (c *Ctx) isSelf(exe string) bool {
+	if exe == "" {
+		return false
+	}
+	base := strings.ToLower(exe)
+	if i := strings.LastIndexAny(base, `/\`); i >= 0 {
+		base = base[i+1:]
+	}
+	base = strings.TrimSuffix(base, ".exe")
+	for _, n := range c.Recipe.Dynamic.SelfNames {
+		if strings.ToLower(n) == base {
+			return true
+		}
+	}
+	return false
 }
 
 func now() string { return time.Now().UTC().Format(time.RFC3339) }

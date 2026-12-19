@@ -1,12 +1,18 @@
-# OpenGuard observer image: runs an untrusted binary under strace with
-# network-capable tools replaced by recording shims. Always started by the
-# engine with --network none, all capabilities dropped and a read-only rootfs.
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
-RUN apt-get update \
- && apt-get install -y --no-install-recommends strace procps git python3 ca-certificates \
- && rm -rf /var/lib/apt/lists/* \
- && dpkg-query -W -f='${Package} ${Version}\n' > /opt/og-packages.txt
-COPY shims/ /opt/og/shims/
-RUN chmod 0755 /opt/og/shims/* \
- && for t in curl wget ssh scp sftp nc ncat telnet; do ln -s egress-shim /opt/og/shims/$t; done \
- && ln -s git-shim /opt/og/shims/git
+# OpenGuard observer image: runs an untrusted binary with network tools
+# replaced by the og-observe recording shim, under strace where available.
+# One Dockerfile for every Linux test environment: the engine passes
+# BASE_IMAGE (pinned by digest, see internal/pipeline/env.go) and builds the
+# context with the og-observe source in shim/. Always run with
+# --network none, all capabilities dropped and a read-only root filesystem.
+ARG BASE_IMAGE
+FROM golang:1.27.1-bookworm@sha256:8d48e12ec56735e9358640898b9d9b9fcca110612ed8a5567438c0a1baa24e66 AS shim
+WORKDIR /src
+COPY shim/ ./
+RUN CGO_ENABLED=0 GOFLAGS=-mod=mod go build -trimpath -ldflags=-buildid= -o /og-observe .
+
+FROM ${BASE_IMAGE}
+COPY install-tools.sh /tmp/install-tools.sh
+RUN sh /tmp/install-tools.sh && rm /tmp/install-tools.sh
+COPY --from=shim /og-observe /opt/og/og-observe
+RUN mkdir -p /opt/og/shims \
+ && for t in curl wget ssh scp sftp nc ncat telnet git; do ln -s ../og-observe /opt/og/shims/$t; done

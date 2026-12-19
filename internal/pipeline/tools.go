@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -215,7 +216,7 @@ func (c *Ctx) refreshOSV(stage string) (string, error) {
 	_ = os.WriteFile(filepath.Join(probe, "Cargo.lock"), []byte("version = 3\n\n[[package]]\nname = \"libc\"\nversion = \"0.2.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n"), 0o644)
 	_ = os.MkdirAll(dbDir, 0o755)
 	c.logf("analyze: refreshing OSV crates.io database (network enabled for this container only)")
-	err := c.container(stage, sandbox.Spec{Name: "og-osv-dbrefresh", Image: Images["osv"], Network: true,
+	err := c.container(stage, sandbox.Spec{Name: "og-osv-dbrefresh", Image: Images["osv"], Network: true, User: hostUser(),
 		Command: []string{"scan", "source", "--offline-vulnerabilities", "--download-offline-databases",
 			"-L", "/probe/Cargo.lock", "--format", "json"},
 		Env:     map[string]string{"HOME": "/tmp", "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY": "/db"},
@@ -245,7 +246,7 @@ func (c *Ctx) runOSV(stage, subject, srcDir string, lockfiles []string) model.Ch
 	for _, l := range lockfiles {
 		args = append(args, "-L", "/src/"+l)
 	}
-	err = c.container(stage, sandbox.Spec{Name: "og-osv-" + subject, Image: Images["osv"], Command: args,
+	err = c.container(stage, sandbox.Spec{Name: "og-osv-" + subject, Image: Images["osv"], Command: args, User: hostUser(),
 		Env:     map[string]string{"HOME": "/tmp", "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY": "/db"},
 		Mounts:  []sandbox.Mount{{Source: srcDir, Target: "/src", ReadOnly: true}, {Source: dbDir, Target: "/db", ReadOnly: true}},
 		Timeout: 15 * time.Minute, Stdout: f}, c.Run.Path("stages", stage, "logs", "osv.log"))
@@ -534,4 +535,16 @@ func jsonLines[T any](path string) []T {
 		}
 	}
 	return out
+}
+
+// hostUser is the container user for tools whose output the engine itself
+// reads back from a shared cache: on a Linux host, the host's own uid and
+// gid (non-root), so the files they write stay readable for the engine
+// (the OSV scanner creates its database directories 0700). Elsewhere the
+// default container user is kept (Docker Desktop maps ownership itself).
+func hostUser() string {
+	if runtime.GOOS == "linux" && os.Getuid() > 0 {
+		return fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid())
+	}
+	return ""
 }

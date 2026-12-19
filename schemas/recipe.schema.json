@@ -1,38 +1,87 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openguard.euiyun.com/schemas/recipe.schema.json",
-  "title": "OpenGuard recipe (openguard.recipe/v1)",
+  "title": "OpenGuard recipe (v2)",
   "description": "Reviewed, declarative description of one upstream version: pins, build, policy profiles with evidence, dynamic scenario and expectations. Written as YAML; this schema applies to its JSON equivalent. Paths are relative to the recipe directory.",
   "type": "object",
-  "required": ["schema", "id", "name", "upstream", "license", "distribution", "target", "profiles"],
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "upstream",
+    "license",
+    "distribution",
+    "targets",
+    "profiles"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schema": {"const": "openguard.recipe/v1"},
-    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
-    "name": {"type": "string"},
-    "summary": {"type": "string"},
+    "schema": {
+      "const": "openguard.recipe/v2"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
     "upstream": {
       "type": "object",
-      "required": ["repo", "tag", "commit", "version"],
+      "required": [
+        "repo",
+        "tag",
+        "commit",
+        "version"
+      ],
       "additionalProperties": false,
       "properties": {
-        "repo": {"type": "string", "pattern": "^https://"},
-        "homepage": {"type": "string"},
-        "tag": {"type": "string"},
-        "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$", "description": "Full commit id. Tags alone are not trusted."},
-        "version": {"type": "string"},
+        "repo": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "homepage": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$",
+          "description": "Full commit id. Tags alone are not trusted."
+        },
+        "version": {
+          "type": "string"
+        },
         "release_assets": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["name", "url", "sha256"],
+            "required": [
+              "name",
+              "url",
+              "sha256"
+            ],
             "additionalProperties": false,
             "properties": {
-              "name": {"type": "string"},
-              "url": {"type": "string", "pattern": "^https://"},
-              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-              "platform": {"type": "string"},
-              "analyze": {"type": "boolean", "description": "Use as the 'original' subject (at most one)."}
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "platform": {
+                "type": "string"
+              }
             }
           }
         }
@@ -40,95 +89,338 @@
     },
     "license": {
       "type": "object",
-      "required": ["spdx"],
+      "required": [
+        "spdx"
+      ],
       "additionalProperties": false,
       "properties": {
-        "spdx": {"type": "string"},
-        "files": {"type": "array", "items": {"type": "string"}},
-        "redistribution": {"type": "string", "description": "Human statement of the licence/trademark review. Empty keeps the gate on hold."},
-        "trademark": {"type": "string"}
+        "spdx": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "redistribution": {
+          "type": "string",
+          "description": "Human statement of the licence/trademark review. Empty keeps the gate on hold."
+        },
+        "trademark": {
+          "type": "string"
+        }
       }
     },
     "distribution": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "additionalProperties": false,
-      "properties": {"name": {"type": "string"}, "notice": {"type": "string"}}
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "notice": {
+          "type": "string"
+        }
+      }
     },
-    "target": {
-      "type": "object",
-      "required": ["os", "arch", "artifact"],
-      "additionalProperties": false,
-      "properties": {"os": {"type": "string"}, "arch": {"type": "string"}, "triple": {"type": "string"}, "artifact": {"type": "string"}}
-    },
-    "images": {"type": "object", "additionalProperties": false, "properties": {"builder": {"type": "string"}, "observer": {"type": "string"}}},
     "build": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "fetch": {"type": "string", "description": "Script run WITH network; must only download."},
-        "script": {"type": "string", "description": "Script run with --network none."},
-        "env": {"type": "object", "additionalProperties": {"type": "string"}},
-        "run_tests": {"type": "boolean"},
-        "memory": {"type": "string"},
-        "cpus": {"type": "string"},
-        "timeout_minutes": {"type": "integer"}
+        "fetch": {
+          "type": "string",
+          "description": "Script run WITH network; must only download."
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "run_tests": {
+          "type": "boolean"
+        },
+        "memory": {
+          "type": "string"
+        },
+        "cpus": {
+          "type": "string"
+        },
+        "timeout_minutes": {
+          "type": "integer"
+        },
+        "fetch_builder": {
+          "type": "string"
+        }
       }
     },
     "analysis": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "semgrep_rules": {"type": "string"},
-        "source_exclude": {"type": "array", "items": {"type": "string"}},
-        "telemetry_symbols": {"type": "array", "items": {"type": "string"}},
-        "notes": {"type": "string"}
+        "semgrep_rules": {
+          "type": "string"
+        },
+        "source_exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "telemetry_symbols": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
       }
     },
     "dynamic": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "script": {"type": "string"},
-        "idle_seconds": {"type": "integer"},
-        "self_binaries": {"type": "array", "items": {"type": "string"}},
-        "functional_required": {"type": "array", "items": {"type": "string"}},
+        "idle_seconds": {
+          "type": "integer"
+        },
+        "functional_required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "phases": {
           "type": "array",
           "items": {
-            "type": "object", "required": ["id"], "additionalProperties": false,
-            "properties": {"id": {"type": "string"}, "description": {"type": "string"}, "trigger": {"enum": ["automatic", "user", "workload", "none"]}}
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "trigger": {
+                "enum": [
+                  "automatic",
+                  "user",
+                  "workload",
+                  "none"
+                ]
+              }
+            }
           }
         },
         "expectations": {
           "type": "array",
           "items": {
-            "type": "object", "required": ["id", "subject", "rule"], "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "id",
+              "subject",
+              "rule"
+            ],
+            "additionalProperties": false,
             "properties": {
-              "id": {"type": "string"},
-              "subject": {"enum": ["original", "hardened"]},
-              "origin": {"enum": ["self", "workload", "any"]},
-              "phases": {"type": "array", "items": {"type": "string"}},
-              "rule": {"enum": ["attempts", "no_attempts", "output_contains"]},
-              "match": {"type": "string"},
-              "step": {"type": "string"},
-              "contains": {"type": "string"},
-              "describe": {"type": "string"}
+              "id": {
+                "type": "string"
+              },
+              "subject": {
+                "enum": [
+                  "original",
+                  "hardened"
+                ]
+              },
+              "origin": {
+                "enum": [
+                  "self",
+                  "workload",
+                  "any"
+                ]
+              },
+              "phases": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rule": {
+                "enum": [
+                  "attempts",
+                  "no_attempts",
+                  "output_contains"
+                ]
+              },
+              "match": {
+                "type": "string"
+              },
+              "step": {
+                "type": "string"
+              },
+              "contains": {
+                "type": "string"
+              },
+              "describe": {
+                "type": "string"
+              },
+              "platforms": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             }
           }
+        },
+        "self_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "file names of the program under test, without directory or .exe"
         }
       }
     },
     "profiles": {
       "type": "object",
-      "additionalProperties": {"$ref": "#/$defs/profile"}
+      "additionalProperties": {
+        "$ref": "#/$defs/profile"
+      }
     },
     "review": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "review_by": {"type": "string", "format": "date"},
-        "exceptions": {"type": "array", "items": {"$ref": "#/$defs/exception"}}
+        "review_by": {
+          "type": "string",
+          "format": "date"
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/exception"
+          }
+        }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "platform",
+          "artifact",
+          "original",
+          "executor",
+          "build",
+          "dynamic",
+          "environments"
+        ],
+        "properties": {
+          "platform": {
+            "type": "string",
+            "pattern": "^(linux|windows|macos)/(x86_64|aarch64)$"
+          },
+          "triple": {
+            "type": "string"
+          },
+          "artifact": {
+            "type": "string"
+          },
+          "original": {
+            "type": "string",
+            "description": "name of the upstream release asset for this platform"
+          },
+          "original_member": {
+            "type": "string",
+            "description": "file inside the asset when it is a zip archive"
+          },
+          "executor": {
+            "enum": [
+              "docker",
+              "host"
+            ]
+          },
+          "builder": {
+            "type": "string",
+            "description": "Dockerfile (docker executor)"
+          },
+          "toolchain": {
+            "type": "string",
+            "description": "host executor: script run by CI before the network is blocked"
+          },
+          "build": {
+            "type": "string"
+          },
+          "dynamic": {
+            "type": "string"
+          },
+          "environments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "debian-12",
+                "ubuntu-22.04",
+                "rhel-8.10",
+                "rocky-8.10-vm",
+                "windows"
+              ]
+            }
+          },
+          "ship": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "extra_inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "url",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "license": {
+            "type": "string"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       }
     }
   },
@@ -137,46 +429,187 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "title": {"type": "string"},
-        "description": {"type": "string"},
-        "patches": {"type": "array", "items": {"type": "string"}},
-        "network": {
-          "type": "object", "additionalProperties": false,
-          "properties": {
-            "external": {"type": "array", "items": {"type": "string"}},
-            "internal": {"type": "array", "items": {"type": "string"}},
-            "local": {"type": "array", "items": {"type": "string"}},
-            "user_initiated": {"type": "array", "items": {"type": "string"}}
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "patches": {
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         },
-        "feature_changes": {"type": "array", "items": {"type": "string"}},
-        "constraints": {"type": "array", "items": {"type": "string"}},
-        "policies": {"type": "array", "items": {"$ref": "#/$defs/policy"}}
+        "network": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "external": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "internal": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "local": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "user_initiated": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "feature_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/policy"
+          }
+        }
       }
     },
     "policy": {
       "type": "object",
-      "required": ["id", "title", "status", "reason"],
+      "required": [
+        "id",
+        "title",
+        "status",
+        "reason"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": {"type": "string"},
-        "title": {"type": "string"},
-        "policy": {"type": "string"},
-        "status": {"enum": ["applied", "not_applied", "exception"]},
-        "reason": {"type": "string"},
-        "patches": {"type": "array", "items": {"type": "string"}},
-        "evidence": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"path": {"type": "string"}, "line": {"type": "integer"}, "note": {"type": "string"}}}},
-        "feature_impact": {"type": "string"},
-        "alternative": {"type": "string"},
-        "verify": {"type": "array", "items": {"type": "string"}, "description": "Expectation ids that must hold."},
-        "static_guards": {"type": "array", "items": {"type": "object", "required": ["file", "function", "contains"], "additionalProperties": false, "properties": {"file": {"type": "string"}, "function": {"type": "string"}, "contains": {"type": "string"}}}}
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "policy": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "applied",
+            "not_applied",
+            "exception"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "patches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "feature_impact": {
+          "type": "string"
+        },
+        "alternative": {
+          "type": "string"
+        },
+        "verify": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Expectation ids that must hold."
+        },
+        "static_guards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "function",
+              "contains"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "function": {
+                "type": "string"
+              },
+              "contains": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     },
     "exception": {
       "type": "object",
-      "required": ["check", "owner", "reason", "scope", "expires"],
+      "required": [
+        "check",
+        "owner",
+        "reason",
+        "scope",
+        "expires"
+      ],
       "additionalProperties": false,
-      "properties": {"check": {"type": "string"}, "owner": {"type": "string"}, "reason": {"type": "string"}, "scope": {"type": "string"}, "expires": {"type": "string", "format": "date"}}
+      "properties": {
+        "check": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "expires": {
+          "type": "string",
+          "format": "date"
+        }
+      }
     }
   }
 }

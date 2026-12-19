@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"debug/elf"
+	"debug/pe"
 	"fmt"
 	"io/fs"
 	"net/url"
@@ -270,6 +271,127 @@ type BinaryIndicators struct {
 	Resolver      bool                `json:"libc_resolver_linked"`
 	URLs          []string            `json:"url_strings"`
 	Hosts         map[string]int      `json:"url_hosts"`
+	// Crates are Rust crates whose source paths are embedded in the binary
+	// (panic locations); they show what was compiled in even when the
+	// binary has no symbol table (stripped ELF, Windows PE).
+	Crates      []string `json:"embedded_crate_paths"`
+	NetworkDLLs []string `json:"network_dlls,omitempty"`
+}
+
+var reCratePath = regexp.MustCompile(`(?:registry[/\\]src[/\\][^/\\]+|cargo[/\\]vendor|[/\\]vendor)[/\\]([A-Za-z0-9_-]+)-(\d+\.\d+\.\d+[A-Za-z0-9.+-]*)[/\\]`)
+
+// telemetryCrates and networkCrates are crate names that indicate an
+// in-process telemetry SDK or HTTP/TLS client.
+var telemetryCrates = []string{"sentry", "sentry-core", "posthog-rs", "mixpanel", "opentelemetry", "opentelemetry-otlp", "datadog", "bugsnag", "rollbar", "segment", "amplitude", "crashpad", "breakpad"}
+var networkCrates = []string{"hyper", "reqwest", "ureq", "isahc", "attohttpc", "curl", "curl-sys", "rustls", "native-tls", "openssl", "h2", "quinn", "surf", "awc"}
+
+// scanBinary dispatches on the file format.
+func scanBinary(path string, telemetry []string) (*BinaryIndicators, error) {
+	head := make([]byte, 4)
+	if f, err := os.Open(path); err == nil {
+		_, _ = f.Read(head)
+		f.Close()
+	}
+	var bi *BinaryIndicators
+	var err error
+	switch {
+	case string(head) == "\x7fELF":
+		bi, err = scanELF(path, telemetry)
+	case string(head[:2]) == "MZ":
+		bi, err = scanPE(path)
+	default:
+		return nil, fmt.Errorf("unsupported binary format (magic %x)", head)
+	}
+	if err != nil {
+		return bi, err
+	}
+	addStringIndicators(bi, path, telemetry)
+	return bi, nil
+}
+
+// scanPE reads a Windows executable's headers and imports.
+func scanPE(path string) (*BinaryIndicators, error) {
+	f, err := pe.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	bi := &BinaryIndicators{Format: "PE", Machine: fmt.Sprintf("0x%x", f.Machine),
+		SymbolHits: map[string][]string{}, NetworkStacks: map[string]int{}, Hosts: map[string]int{}}
+	switch f.Machine {
+	case pe.IMAGE_FILE_MACHINE_AMD64:
+		bi.Machine = "x86-64"
+	case pe.IMAGE_FILE_MACHINE_ARM64:
+		bi.Machine = "ARM64"
+	}
+	bi.Needed, _ = f.ImportedLibraries()
+	syms, _ := f.ImportedSymbols()
+	bi.Symbols = len(f.Symbols)
+	bi.Stripped = len(f.Symbols) == 0
+	for _, lib := range bi.Needed {
+		switch strings.ToLower(lib) {
+		case "winhttp.dll", "wininet.dll", "urlmon.dll", "ws2_32.dll", "dnsapi.dll", "iphlpapi.dll", "websocket.dll":
+			bi.NetworkDLLs = append(bi.NetworkDLLs, strings.ToLower(lib))
+		}
+	}
+	for _, s := range syms {
+		low := strings.ToLower(s)
+		if strings.HasPrefix(low, "winhttp") || strings.HasPrefix(low, "internetopen") || strings.HasPrefix(low, "urldownload") {
+			bi.NetworkStacks["win32-http:"+s]++
+		}
+	}
+	return bi, nil
+}
+
+// addStringIndicators fills URL strings and embedded crate paths.
+func addStringIndicators(bi *BinaryIndicators, path string, telemetry []string) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	seen := map[string]bool{}
+	if len(bi.URLs) == 0 {
+		for _, m := range reURL.FindAll(data, -1) {
+			u := strings.TrimRight(string(m), ".,;:)'\"`>]}")
+			pu, err := url.Parse(u)
+			if err != nil {
+				continue
+			}
+			h := strings.ToLower(pu.Hostname())
+			if reservedHost(h) {
+				continue
+			}
+			if !seen[u] {
+				seen[u] = true
+				bi.URLs = append(bi.URLs, u)
+			}
+			bi.Hosts[h]++
+		}
+		sort.Strings(bi.URLs)
+	}
+	crates := map[string]bool{}
+	for _, m := range reCratePath.FindAllSubmatch(data, -1) {
+		crates[string(m[1])+"-"+string(m[2])] = true
+	}
+	bi.Crates = keys(crates)
+	names := map[string]bool{}
+	for c := range crates {
+		if i := strings.LastIndex(c, "-"); i > 0 {
+			names[c[:i]] = true
+		}
+	}
+	for _, n := range networkCrates {
+		if names[n] {
+			bi.NetworkStacks["crate:"+n]++
+		}
+	}
+	if bi.Stripped {
+		for _, n := range telemetryCrates {
+			if names[n] {
+				bi.SymbolHits["crate:"+n] = append(bi.SymbolHits["crate:"+n], n)
+			}
+		}
+	}
 }
 
 var networkStackPrefixes = map[string]string{
@@ -337,29 +459,6 @@ func scanELF(path string, telemetry []string) (*BinaryIndicators, error) {
 			bi.Resolver = true
 		}
 	}
-	// printable strings containing URLs
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return bi, err
-	}
-	seen := map[string]bool{}
-	for _, m := range reURL.FindAll(data, -1) {
-		u := strings.TrimRight(string(m), ".,;:)'\"`>]}")
-		pu, err := url.Parse(u)
-		if err != nil {
-			continue
-		}
-		h := strings.ToLower(pu.Hostname())
-		if reservedHost(h) {
-			continue
-		}
-		if !seen[u] {
-			seen[u] = true
-			bi.URLs = append(bi.URLs, u)
-		}
-		bi.Hosts[h]++
-	}
-	sort.Strings(bi.URLs)
 	return bi, nil
 }
 
@@ -372,9 +471,9 @@ func binaryIndicatorChecks(subject string, bi *BinaryIndicators, rawRel string) 
 
 	tel := model.Check{ID: "data.telemetry_symbols", Area: "data", Subject: subject, Required: true,
 		Title: "Telemetry / crash-reporting SDK symbols linked into the binary", RawOutputs: []string{rawRel}}
-	if bi.Stripped {
+	if bi.Stripped && len(bi.Crates) == 0 {
 		tel.Result = model.NotVerified
-		tel.Limits = []string{"Binary is stripped; symbol names are unavailable."}
+		tel.Limits = []string{"No symbol table and no embedded crate paths; linked libraries cannot be listed from the file alone."}
 	} else if len(bi.SymbolHits) > 0 {
 		names := []string{}
 		var ev []model.Evidence
@@ -391,7 +490,12 @@ func binaryIndicatorChecks(subject string, bi *BinaryIndicators, rawRel string) 
 			Recommendation: "Inspect the listed symbols: a name match can be an unrelated identifier (for example an agent named after a product)."}}
 	} else {
 		tel.Result = model.NotDetected
-		tel.Summary = fmt.Sprintf("none of the SDK names matched %d symbols", bi.Symbols)
+		if bi.Stripped {
+			tel.Summary = fmt.Sprintf("no symbol table; none of %d embedded crate paths is a telemetry SDK", len(bi.Crates))
+			tel.Limits = []string{"Based on crate source paths embedded for panic messages: a crate whose code cannot panic may leave no path."}
+		} else {
+			tel.Summary = fmt.Sprintf("none of the SDK names matched %d symbols", bi.Symbols)
+		}
 	}
 	checks = append(checks, tel)
 

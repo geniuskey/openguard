@@ -1,0 +1,49 @@
+# Diagnostic: what loses contact when sandbox/windows/isolate.ps1 blocks
+# outbound traffic for longer than ~10 minutes? Runs no project code. A
+# SYSTEM scheduled task lifts the block after 16 minutes, so the job can
+# report back even if the runner lost contact while blocked.
+name: Windows isolation diagnostic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      OPENGUARD_EPHEMERAL_HOST: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Processes with network connections before the block
+        run: |
+          Get-NetTCPConnection -State Established | Where-Object { $_.RemoteAddress -notmatch '^(127\.|::1)' } |
+            ForEach-Object { $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; "{0} {1}:{2} {3}" -f $_.OwningProcess, $_.RemoteAddress, $_.RemotePort, $(if ($p) { $p.Path } else { "?" }) } | Sort-Object -Unique
+      - name: Block, with a dead man's switch
+        run: |
+          $lift = 'Set-NetFirewallProfile -All -DefaultOutboundAction Allow'
+          $at = (Get-Date).AddMinutes(16)
+          $a = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -Command $lift"
+          Register-ScheduledTask -TaskName og-lift -Action $a -Trigger (New-ScheduledTaskTrigger -Once -At $at) -User SYSTEM -RunLevel Highest | Out-Null
+          "block lifts at $at"
+          sandbox/windows/isolate.ps1
+          (Get-Date).ToUniversalTime().ToString("o") | Set-Content blocked-at.txt
+      - name: Wait 20 minutes, heartbeat every minute
+        run: |
+          for ($i = 1; $i -le 20; $i++) {
+            Start-Sleep -Seconds 60
+            $out = (Get-NetFirewallProfile -Name Public).DefaultOutboundAction
+            "{0} minute {1}, outbound {2}" -f (Get-Date).ToUniversalTime().ToString("HH:mm:ss"), $i, $out
+          }
+      - name: Blocked connections while the block was on, by program
+        if: always()
+        run: |
+          Set-NetFirewallProfile -All -DefaultOutboundAction Allow
+          $since = [datetime]::Parse((Get-Content blocked-at.txt)).ToLocalTime()
+          $ev = Get-WinEvent -FilterHashtable @{ LogName = "Security"; Id = 5157; StartTime = $since } -ErrorAction SilentlyContinue
+          "blocked events: $($ev.Count)"
+          $rows = foreach ($e in $ev) { $x = [xml]$e.ToXml(); $d = @{}; foreach ($n in $x.Event.EventData.Data) { $d[$n.Name] = $n.'#text' }
+            if ($d.Direction -eq '%%14593') { [pscustomobject]@{ App = $d.Application; Dest = "$($d.DestAddress):$($d.DestPort)"; Min = [int](($e.TimeCreated - $since).TotalMinutes) } } }
+          $rows | Group-Object App, Dest | Sort-Object Count -Descending | Select-Object -First 40 |
+            ForEach-Object { "{0,5}  first@{1,2}m  {2}" -f $_.Count, ($_.Group | Measure-Object Min -Minimum).Minimum, $_.Name }

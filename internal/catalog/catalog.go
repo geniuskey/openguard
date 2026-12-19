@@ -22,25 +22,28 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const RecordSchema = "openguard.catalog-record/v1"
+const RecordSchema = "openguard.catalog-record/v2"
 
 //go:embed templates/*.html templates/*.css
 var templates embed.FS
 
 type Record struct {
-	Schema       string                  `json:"schema"`
-	EntryID      string                  `json:"entry_id"` // program-version-profile-platform
-	RunID        string                  `json:"run_id"`
-	Program      string                  `json:"program"`
-	ProgramID    string                  `json:"program_id"`
-	Summary      string                  `json:"summary"`
-	Upstream     pipeline.ReportUpstream `json:"upstream"`
-	Platform     string                  `json:"platform"`
-	Profile      pipeline.ReportProfile  `json:"profile"`
-	Distribution string                  `json:"distribution_name"`
-	AnalysedAt   string                  `json:"analysed_at"`
-	ReviewBy     string                  `json:"review_by,omitempty"`
-	Engine       string                  `json:"engine"`
+	Schema    string                  `json:"schema"`
+	EntryID   string                  `json:"entry_id"` // program-version-profile-platform
+	RunID     string                  `json:"run_id"`
+	Program   string                  `json:"program"`
+	ProgramID string                  `json:"program_id"`
+	Summary   string                  `json:"summary"`
+	Upstream  pipeline.ReportUpstream `json:"upstream"`
+	Platform  string                  `json:"platform"`
+	// Environments the build was observed running in (OS distributions,
+	// Windows VM) and whether each run happened.
+	Environments []pipeline.ReportEnvironment `json:"environments"`
+	Profile      pipeline.ReportProfile       `json:"profile"`
+	Distribution string                       `json:"distribution_name"`
+	AnalysedAt   string                       `json:"analysed_at"`
+	ReviewBy     string                       `json:"review_by,omitempty"`
+	Engine       string                       `json:"engine"`
 	// Review status: review_pending | approved | rejected | revoked | superseded
 	Status       string                       `json:"status"`
 	StatusNote   string                       `json:"status_note,omitempty"`
@@ -90,7 +93,7 @@ func Add(runDir, catalogDir string) (string, error) {
 	}
 	entry := fmt.Sprintf("%s-%s-%s-%s", doc.Recipe.ID, doc.Upstream.Version, doc.Profile.ID, strings.ReplaceAll(doc.Target.Platform, "/", "-"))
 	rec := Record{Schema: RecordSchema, EntryID: entry, RunID: doc.Run.ID, Program: doc.Recipe.Name, ProgramID: doc.Recipe.ID,
-		Upstream: doc.Upstream, Platform: doc.Target.Platform, Profile: doc.Profile, Distribution: doc.Distribution.Name,
+		Upstream: doc.Upstream, Platform: doc.Target.Platform, Environments: doc.Environments, Profile: doc.Profile, Distribution: doc.Distribution.Name,
 		AnalysedAt: doc.Generated, ReviewBy: doc.ReviewBy, Engine: doc.Engine, Status: "review_pending",
 		Gate: doc.Gate, Policies: doc.Policies, Comparison: doc.Comparison, Expectations: doc.Expectations,
 		Counts: map[string]int{}, Artifacts: doc.Artifacts, Limitations: doc.Limitations, Disclaimer: doc.Disclaimer,

@@ -12,7 +12,7 @@ import (
 	"github.com/geniuskey/openguard/internal/recipe"
 )
 
-const ReportSchema = "openguard.report/v1"
+const ReportSchema = "openguard.report/v2"
 
 // Disclaimer is printed at the top of every human-readable report.
 const Disclaimer = "This report records what was checked, how, and what was found. It does not certify the software as safe, free of malware or vulnerabilities, leak-proof, or fit for any organisation's use. \"Not detected\" means a check ran and found nothing; it is not a guarantee. Profiles are not official security grades."
@@ -27,6 +27,7 @@ type ReportDoc struct {
 	Upstream     ReportUpstream      `json:"upstream"`
 	Distribution recipe.Distribution `json:"distribution"`
 	Target       ReportTarget        `json:"target"`
+	Environments []ReportEnvironment `json:"environments"`
 	Profile      ReportProfile       `json:"profile"`
 	Isolation    map[string]string   `json:"isolation"`
 	Stages       []map[string]string `json:"stages"`
@@ -69,6 +70,20 @@ type ReportUpstream struct {
 type ReportTarget struct {
 	Platform string `json:"platform"`
 	Triple   string `json:"triple"`
+	Executor string `json:"executor"`
+}
+
+// ReportEnvironment is one place the build was observed running.
+type ReportEnvironment struct {
+	ID          string            `json:"id"`
+	Kind        string            `json:"kind"`
+	Description string            `json:"description"`
+	Primary     bool              `json:"primary"`
+	Subjects    []string          `json:"subjects"`
+	Status      string            `json:"status"` // observed | failed | not_run
+	Error       string            `json:"error,omitempty"`
+	Conditions  map[string]string `json:"conditions,omitempty"`
+	Limits      []string          `json:"limits,omitempty"`
 }
 
 type ReportProfile struct {
@@ -112,16 +127,17 @@ func (c *Ctx) buildReport() (*ReportDoc, error) {
 		Upstream: ReportUpstream{Repo: r.Upstream.Repo, Tag: r.Upstream.Tag, TagSignature: col.TagSigned, Commit: r.Upstream.Commit,
 			Version: r.Upstream.Version, License: r.License.SPDX, SourceDigest: col.SourceDigest, Assets: col.ReleaseAssets},
 		Distribution: r.Distribution,
-		Target:       ReportTarget{Platform: r.Target.Platform(), Triple: r.Target.Triple},
+		Target:       ReportTarget{Platform: r.Target.Platform, Triple: r.Target.Triple, Executor: r.Target.Executor},
 		Profile: ReportProfile{ID: c.Profile, Title: prof.Title, Description: prof.Description, Network: prof.Network,
 			Changes: prof.Changes, Constraints: prof.Constraints},
 		Isolation: c.Run.Manifest.Host, ReviewBy: r.Review.ReviewBy}
 	for _, s := range c.Run.Manifest.Stages {
 		doc.Stages = append(doc.Stages, map[string]string{"name": s.Name, "status": s.Status, "error": s.Error})
 	}
-	for _, st := range []string{"collect", "analyze", "harden", "build", "verify"} {
+	for _, st := range []string{"collect", "analyze", "harden", "build", "observe", "verify"} {
 		doc.Checks = append(doc.Checks, c.readChecks(st)...)
 	}
+	doc.Environments = c.reportEnvironments()
 	var vr VerifyRecord
 	_ = fsutil.ReadJSON(c.Run.Path("stages", "verify", "record.json"), &vr)
 	doc.Expectations, doc.Comparison = vr.Expectations, vr.Comparison
@@ -134,6 +150,7 @@ func (c *Ctx) buildReport() (*ReportDoc, error) {
 	var bi BuildInfo
 	if fsutil.ReadJSON(c.Run.Path("stages", "build", "buildinfo.json"), &bi) == nil && bi.Output.SHA256 != "" {
 		doc.Artifacts = append(doc.Artifacts, bi.Output)
+		doc.Artifacts = append(doc.Artifacts, bi.Shipped...)
 	}
 	doc.Artifacts = append(doc.Artifacts, col.ReleaseAssets...)
 	doc.Limitations = c.limitations(doc)
@@ -143,8 +160,21 @@ func (c *Ctx) buildReport() (*ReportDoc, error) {
 
 // policyItems merges the recipe's decisions with what the run verified.
 func (c *Ctx) policyItems(prof recipe.Profile, hr HardenRecord, vr VerifyRecord) []model.PolicyItem {
+	// One expectation is evaluated in every environment; the item takes the
+	// worst result: violated anywhere > not verified anywhere > held.
+	rank := map[string]int{"held": 0, "not_verified": 1, "violated": 2}
 	exp := map[string]ExpectationResult{}
 	for _, e := range vr.Expectations {
+		if old, ok := exp[e.ID]; ok {
+			if rank[e.Status] > rank[old.Status] {
+				e.Count += old.Count
+				exp[e.ID] = e
+			} else {
+				old.Count += e.Count
+				exp[e.ID] = old
+			}
+			continue
+		}
 		exp[e.ID] = e
 	}
 	hardenOK := c.Run.StageOK("harden")
@@ -188,7 +218,7 @@ func (c *Ctx) policyItems(prof recipe.Profile, hr HardenRecord, vr VerifyRecord)
 					notes = append(notes, v+": not verified")
 				case e.Status == "violated":
 					pi.DynamicCheck = "violated"
-					notes = append(notes, fmt.Sprintf("%s: violated (%d attempt(s))", v, e.Count))
+					notes = append(notes, fmt.Sprintf("%s: violated (%d attempt(s), e.g. in %s)", v, e.Count, e.Environment))
 				default:
 					notes = append(notes, v+": held")
 				}
@@ -221,12 +251,24 @@ func (c *Ctx) policyItems(prof recipe.Profile, hr HardenRecord, vr VerifyRecord)
 }
 
 func (c *Ctx) limitations(doc *ReportDoc) []string {
+	envs := []string{}
+	for _, e := range doc.Environments {
+		envs = append(envs, e.ID)
+	}
 	l := []string{
-		"Target scope: " + doc.Target.Platform + " only. Other operating systems, architectures and versions are separate builds and have not been analysed.",
-		"Dynamic analysis covers the scripted phases in one isolated container run; untested inputs, long-running timers and the interactive TUI client path may behave differently.",
-		"Isolation: Docker containers on the Docker Desktop Linux VM (separate kernel from the host). Containers share that VM kernel with each other; this is weaker than a dedicated VM per run.",
+		"Target scope: " + doc.Target.Platform + " only. Other operating systems, architectures and versions are separate builds with their own reports.",
+		"Dynamic analysis covers the scripted phases, run once per environment (" + strings.Join(envs, ", ") + "); untested inputs, long-running timers and the interactive TUI client path may behave differently.",
+		"Isolation: " + isolationSummary(doc),
 		"The build is not claimed to be bit-for-bit reproducible; only digests of inputs and outputs are recorded. Reproducibility has to be shown by comparing two independent runs.",
 		"Static matches are possibilities, dynamic observations are what happened under the recorded conditions; neither proves absence of behaviour.",
+	}
+	for _, e := range doc.Environments {
+		for _, lim := range e.Limits {
+			l = append(l, e.ID+": "+lim)
+		}
+		if e.Status != "observed" {
+			l = append(l, fmt.Sprintf("%s: %s — %s", e.ID, e.Status, e.Error))
+		}
 	}
 	for _, ck := range doc.Checks {
 		if ck.Result == model.NotVerified || ck.Result == model.Failed {
@@ -305,18 +347,20 @@ type NetworkReport struct {
 }
 
 func (c *Ctx) networkReport(doc *ReportDoc) NetworkReport {
-	nr := NetworkReport{Schema: "openguard.network-report/v1", Generated: doc.Generated,
+	nr := NetworkReport{Schema: "openguard.network-report/v2", Generated: doc.Generated,
 		Program: fmt.Sprintf("%s %s (%s)", c.Recipe.Name, c.Recipe.Upstream.Version, doc.Target.Platform), Profile: c.Profile,
 		Policy: doc.Profile.Network, Subjects: map[string]*Observation{}, Expectations: doc.Expectations}
-	for subj, stage := range map[string]string{"original": "analyze", "hardened": "verify"} {
+	var orec ObserveRecord
+	_ = fsutil.ReadJSON(c.Run.Path("stages", "observe", "record.json"), &orec)
+	for _, ri := range orec.Runs {
 		var o Observation
-		if fsutil.ReadJSON(c.Run.Path("stages", stage, "dynamic", subj, "observation.json"), &o) == nil {
-			nr.Subjects[subj] = &o
+		if fsutil.ReadJSON(c.Run.Path(filepath.FromSlash(ri.Path)), &o) == nil {
+			nr.Subjects[ri.Environment+"/"+ri.Subject] = &o
 		}
 	}
 	nr.Limits = []string{
-		"'egress_attempts' are attempts to start network tools, refused by recording shims in a container without network. They show intent and destination, not successful connections or transferred data.",
-		"'ip_socket_syscalls' come from strace of every process in the scenario; with no network interface, any such call fails.",
+		"Subjects are keyed environment/subject. 'egress_attempts' are attempts to start network tools, refused by recording shims in an environment without network. They show intent and destination, not successful connections or transferred data.",
+		"'ip_socket_syscalls' come from strace on Linux and from Windows Filtering Platform audit events (5156/5157) on Windows; outbound traffic is blocked, so attempts fail. DNS lookups on Windows come from the DNS client log.",
 		"Origin 'self' means the program under test started the tool directly; 'workload' means a shell or agent running inside it did.",
 	}
 	return nr
@@ -400,14 +444,31 @@ func renderMarkdown(d *ReportDoc) string {
 	w("## 3. Network\n\nDeclared policy for this profile:\n\n")
 	w("- External: %s\n- Internal network: %s\n- Local / IPC: %s\n- User-initiated (kept): %s\n\n",
 		listOrNone(d.Profile.Network.External), listOrNone(d.Profile.Network.Internal), listOrNone(d.Profile.Network.Local), listOrNone(d.Profile.Network.UserInitiated))
-	w("Expectations checked against the observations:\n\n| Expectation | Subject | Status | Matching attempts | Meaning |\n|---|---|---|---|---|\n")
+	w("Where the build was observed:\n\n| Environment | Kind | Subjects | Status | Notes |\n|---|---|---|---|---|\n")
+	for _, e := range d.Environments {
+		note := e.Description
+		if e.Primary {
+			note += " (primary: the upstream build was observed here too)"
+		}
+		if e.Error != "" {
+			note += " — " + e.Error
+		}
+		w("| %s | %s | %s | **%s** | %s |\n", e.ID, e.Kind, strings.Join(e.Subjects, ", "), e.Status, mdCell(clip(note, 300)))
+	}
+	w("\nExpectations checked against each observation:\n\n| Expectation | Subject | Environment | Status | Matching attempts | Meaning |\n|---|---|---|---|---|---|\n")
 	for _, e := range d.Expectations {
-		w("| %s | %s | **%s** | %d | %s |\n", e.ID, e.Subject, e.Status, e.Count, e.Describe)
+		w("| %s | %s | %s | **%s** | %d | %s |\n", e.ID, e.Subject, e.Environment, e.Status, e.Count, e.Describe)
 	}
 	w("\nFull per-attempt data: `NETWORK_REPORT.json`.\n\n")
 
 	w("## 4. Checks\n\nResults: `detected` = the check found what it looks for (read the title), `not_detected` = it ran and found nothing, `failed` / `not_verified` = no conclusion, `not_applicable` = inventory or not relevant.\n\n")
 	w("| Check | Subject | Result | Severity | Summary |\n|---|---|---|---|---|\n")
+	envOf := func(ck model.Check) string {
+		if e := ck.Conditions["environment"]; e != "" {
+			return " (" + e + ")"
+		}
+		return ""
+	}
 	checks := append([]model.Check(nil), d.Checks...)
 	sort.SliceStable(checks, func(i, j int) bool { return areaRank(checks[i].Area) < areaRank(checks[j].Area) })
 	for _, ck := range checks {
@@ -418,7 +479,7 @@ func renderMarkdown(d *ReportDoc) string {
 		if sum == "" && len(ck.Findings) > 0 {
 			sum = fmt.Sprintf("%d finding(s)", len(ck.Findings))
 		}
-		w("| `%s` %s | %s | %s | %s | %s |\n", ck.ID, mdCell(ck.Title), ck.Subject, ck.Result, ck.Severity, mdCell(clip(sum, 220)))
+		w("| `%s` %s | %s%s | %s | %s | %s |\n", ck.ID, mdCell(ck.Title), ck.Subject, envOf(ck), ck.Result, ck.Severity, mdCell(clip(sum, 220)))
 	}
 	w("\n### Findings\n\n")
 	for _, ck := range checks {
@@ -468,11 +529,9 @@ func renderMarkdown(d *ReportDoc) string {
 		}
 		w(" |\n")
 	}
-	for _, ck := range d.Checks {
-		if ck.ID == "network.dynamic_self_egress" && ck.Subject == "hardened" {
-			for _, k := range keys(ck.Conditions) {
-				w("| dynamic: %s | %s |\n", k, ck.Conditions[k])
-			}
+	for _, e := range d.Environments {
+		for _, k := range keys(e.Conditions) {
+			w("| %s: %s | %s |\n", e.ID, k, mdCell(e.Conditions[k]))
 		}
 	}
 	w("\nInput digests:\n\n")
@@ -543,4 +602,57 @@ func areaRank(a string) int {
 		}
 	}
 	return 99
+}
+
+// reportEnvironments summarises where the build was observed.
+func (c *Ctx) reportEnvironments() []ReportEnvironment {
+	var orec ObserveRecord
+	_ = fsutil.ReadJSON(c.Run.Path("stages", "observe", "record.json"), &orec)
+	var out []ReportEnvironment
+	for i, id := range c.Recipe.Target.Environments {
+		env := Environments[id]
+		re := ReportEnvironment{ID: id, Kind: env.Kind, Description: env.Description, Primary: i == 0, Limits: env.Limits, Status: "not_run",
+			Error: "the observe stage did not run for this environment"}
+		ran := false
+		for _, ri := range orec.Runs {
+			if ri.Environment != id {
+				continue
+			}
+			re.Subjects = append(re.Subjects, ri.Subject)
+			var o Observation
+			_ = fsutil.ReadJSON(c.Run.Path(filepath.FromSlash(ri.Path)), &o)
+			if ri.Subject == "hardened" || re.Conditions == nil {
+				re.Conditions = o.Conditions
+			}
+			switch {
+			case ri.Error != "" && strings.HasPrefix(ri.Error, "not run"):
+				re.Status, re.Error = "not_run", ri.Error
+			case ri.Error != "" && len(o.Phases) == 0:
+				re.Status, re.Error = "failed", ri.Error
+			case !ran:
+				re.Status, re.Error = "observed", ""
+			}
+			ran = true
+		}
+		out = append(out, re)
+	}
+	return out
+}
+
+func isolationSummary(doc *ReportDoc) string {
+	var parts []string
+	for _, e := range doc.Environments {
+		switch e.Kind {
+		case "container":
+			parts = append(parts, e.ID+": container with no network interface ("+doc.Isolation["runtime_os"]+", kernel "+doc.Isolation["kernel"]+"); containers share that kernel")
+		case "vm":
+			parts = append(parts, e.ID+": QEMU/KVM guest without a network device, discarded after the run")
+		case "host":
+			parts = append(parts, e.ID+": disposable CI VM with outbound traffic blocked by Windows Firewall, verified by the engine before running anything")
+		}
+	}
+	if len(parts) == 0 {
+		return "no dynamic environment ran"
+	}
+	return strings.Join(parts, "; ")
 }

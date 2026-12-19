@@ -20,8 +20,8 @@ dynamic observations.
 | Tag | `v0.9.5`, annotated, **unsigned** (tag object `7573e821…`, GitHub reports `verified: false`, reason `unsigned`) |
 | Commit | `2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01` "release: v0.9.5", 2026-10-14 |
 | Language | Rust 1.96.1 (`rust-toolchain.toml`), plus vendored Zig/C `libghostty-vt` built with Zig 0.16.0 |
-| Release asset analysed | `herdr-linux-aarch64`, sha256 `17d7536f…41897c`, static musl ELF, not stripped |
-| Upstream release build | `.github/workflows/release.yml`: `cargo build --release --locked --target aarch64-unknown-linux-musl` on ubuntu-latest |
+| Release assets analysed | `herdr-linux-x86_64` (sha256 `14d9e8bc…59929d`), `herdr-linux-aarch64` (`17d7536f…41897c`): static musl ELF, not stripped. `herdr-windows-x86_64.zip` (`d2c6c9c9…ac1cbf`): `herdr.exe` plus Microsoft's signed ConPTY files (`conpty/conpty.dll`, `conpty/{x64,arm64}/OpenConsole.exe`), `conpty/herdr-conpty.json` and the ConPTY licence and notice |
+| Upstream release build | `.github/workflows/release.yml`: `cargo build --release --locked --target <triple>`; Linux musl targets on ubuntu (aarch64 cross-linked with `aarch64-linux-gnu-gcc`), Windows on `windows-2022` with `-C target-feature=+crt-static` from `.cargo/config.toml`, then `scripts/package_windows_conpty.ps1` copies the ConPTY files out of the NuGet package pinned in `packaging/windows/conpty.json` and checks their hashes and Microsoft signatures |
 
 ## How Herdr reaches the network
 
@@ -83,6 +83,11 @@ The server binds two unix-domain sockets in the config directory,
 listener was observed (`/proc/net/{tcp,udp}{,6}` during idle). Both sockets
 are needed for the client/server design and the CLI. They are kept.
 
+On Windows the same two endpoints are named pipes: `interprocess`'s
+`GenericNamespaced` names built from the same paths (`src/ipc.rs:46`,
+`src/session.rs:517`). The Windows scenario lists pipes whose name contains
+`herdr` and every TCP/UDP listener of the server's process tree.
+
 ## Files
 
 In a fresh HOME the scenario created `~/.config/herdr/{herdr-server.log,
@@ -102,13 +107,40 @@ manifest check writes it) and the pane shell's `.bash_history`.
 - `herdr integration install` writes hook configuration into other tools'
   config directories (Claude Code, Codex, OpenCode …). The user starts it,
   and it only touches local files. It is documented and left unchanged.
-- The Windows code path additionally uses WMI and the registry (not in
-  scope for this linux/aarch64 recipe).
+- Windows-only process starts, none of them networked: sound playback runs
+  `powershell.exe -ExecutionPolicy Bypass` with a fixed Windows Media Player
+  script (`src/sound.rs:181`); links open through `ShellExecuteW`
+  (`src/platform/windows.rs:2800`); pane shells default to `pwsh.exe` when
+  it is on `PATH`, else `powershell.exe` (`src/pane.rs:1866`); plugin
+  commands run through `%ComSpec%` (`src/plugin_command.rs:47`). Network
+  access on Windows goes through the same `curl`/`git`/`ssh` subprocesses as
+  on Linux (`src/noninteractive_process.rs`), so the same patches cover it.
+  The Windows observation also records any direct connection the process
+  tree attempts (Filtering Platform events), in case a path was missed.
+- Observed on Windows Server 2022 in CI (first complete run, 2026-12-19):
+  - The upstream `herdr.exe` made the same curl requests to `herdr.dev` as on
+    Linux: two at start-up, plus one each for `update` and `manifests`.
+    `plugin` ran git.
+  - The rebuilt `herdr.exe` made none of these.
+  - The Filtering Platform log showed no direct connection by `herdr.exe`
+    itself in either build.
+  - The pane shell (PowerShell 7) contacted `www.microsoft.com` on port 80;
+    the firewall blocked it.
+    - Our reading is that this is PowerShell's own update or certificate
+      check. It was not verified further.
+    - The report attributes it to the workload, not to herdr.
+    - It is outside this recipe's scope: herdr starts the user's shell but
+      does not control what that shell does.
+  - The pane shell did not keep the `PATH` the scenario set: `curl.exe`
+    resolved to `System32`. The workload probe therefore names the recording
+    shim by its full path.
 
 ## Not verified for this recipe
 
-- Windows and macOS builds and their platform-specific paths (PowerShell
-  installer, WMI, notifications through `osascript`/WinRT).
+- macOS builds. Windows is a recipe target; what its CI run did or could not
+  verify is in that run's report, not here.
+- Windows desktop editions (10/11): the Windows environment is a Windows
+  Server 2022 CI VM.
 - The interactive TUI client. The scenario drives the headless server and the
   CLI API, and the client and server share the same `App` start-up code
   (`src/app/mod.rs:585`), but no interactive session was exercised.

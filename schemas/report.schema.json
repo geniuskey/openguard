@@ -3,77 +3,596 @@
   "$id": "https://openguard.euiyun.com/schemas/report.schema.json",
   "title": "OpenGuard report (openguard.report/v1)",
   "type": "object",
-  "required": ["schema", "generated", "engine", "disclaimer", "run", "recipe", "upstream", "target", "profile", "gate", "checks", "limitations"],
+  "required": [
+    "schema",
+    "generated",
+    "engine",
+    "disclaimer",
+    "run",
+    "recipe",
+    "upstream",
+    "target",
+    "profile",
+    "gate",
+    "checks",
+    "limitations"
+  ],
   "properties": {
-    "schema": {"const": "openguard.report/v1"},
-    "generated": {"type": "string", "format": "date-time"},
-    "engine": {"type": "string"},
-    "disclaimer": {"type": "string"},
-    "run": {"type": "object", "properties": {"id": {"type": "string"}, "inputs": {"$ref": "#/$defs/digests"}, "images": {"$ref": "#/$defs/digests"}, "outputs": {"$ref": "#/$defs/digests"}}},
-    "recipe": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "path": {"type": "string"}, "sha256": {"type": "string"}}},
-    "upstream": {"type": "object", "properties": {"repo": {"type": "string"}, "tag": {"type": "string"}, "tag_signature": {"type": "string"}, "commit": {"type": "string"}, "version": {"type": "string"}, "license": {"type": "string"}, "source_digest": {"type": "string"}, "release_assets": {"type": "array", "items": {"$ref": "#/$defs/artifact"}}}},
-    "distribution": {"type": "object"},
-    "target": {"type": "object", "properties": {"platform": {"type": "string"}, "triple": {"type": "string"}}},
-    "profile": {"type": "object"},
-    "isolation": {"$ref": "#/$defs/digests"},
-    "stages": {"type": "array", "items": {"type": "object"}},
-    "gate": {
-      "type": "object", "required": ["status", "reasons"],
-      "properties": {"status": {"enum": ["hold", "ready_for_review", "approved"]}, "reasons": {"type": "array", "items": {"type": "string"}}}
+    "schema": {
+      "const": "openguard.report/v2"
     },
-    "policies": {"type": "array", "items": {"$ref": "#/$defs/policy"}},
-    "expectations": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "subject": {"type": "string"}, "describe": {"type": "string"}, "status": {"enum": ["held", "violated", "not_verified"]}, "matching_attempts": {"type": "integer"}, "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}}}}},
-    "comparison": {"type": "array", "items": {"type": "object", "properties": {"aspect": {"type": "string"}, "original": {"type": "string"}, "hardened": {"type": "string"}, "changed": {"type": "boolean"}}}},
-    "checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
-    "artifacts": {"type": "array", "items": {"$ref": "#/$defs/artifact"}},
-    "exceptions": {"type": ["array", "null"]},
-    "limitations": {"type": "array", "items": {"type": "string"}},
-    "review_by": {"type": "string"}
+    "generated": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "engine": {
+      "type": "string"
+    },
+    "disclaimer": {
+      "type": "string"
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "inputs": {
+          "$ref": "#/$defs/digests"
+        },
+        "images": {
+          "$ref": "#/$defs/digests"
+        },
+        "outputs": {
+          "$ref": "#/$defs/digests"
+        }
+      }
+    },
+    "recipe": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      }
+    },
+    "upstream": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "tag_signature": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "source_digest": {
+          "type": "string"
+        },
+        "release_assets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/artifact"
+          }
+        }
+      }
+    },
+    "distribution": {
+      "type": "object"
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "type": "string"
+        },
+        "triple": {
+          "type": "string"
+        },
+        "executor": {
+          "enum": [
+            "docker",
+            "host"
+          ]
+        }
+      }
+    },
+    "profile": {
+      "type": "object"
+    },
+    "isolation": {
+      "$ref": "#/$defs/digests"
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "gate": {
+      "type": "object",
+      "required": [
+        "status",
+        "reasons"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "hold",
+            "ready_for_review",
+            "approved"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "policies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/policy"
+      }
+    },
+    "expectations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "describe": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "held",
+              "violated",
+              "not_verified"
+            ]
+          },
+          "matching_attempts": {
+            "type": "integer"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/evidence"
+            }
+          },
+          "environment": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "comparison": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "aspect": {
+            "type": "string"
+          },
+          "original": {
+            "type": "string"
+          },
+          "hardened": {
+            "type": "string"
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    },
+    "exceptions": {
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "review_by": {
+      "type": "string"
+    },
+    "environments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "container",
+              "vm",
+              "host"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "primary": {
+            "type": "boolean"
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "original",
+                "hardened"
+              ]
+            }
+          },
+          "status": {
+            "enum": [
+              "observed",
+              "failed",
+              "not_run"
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "conditions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
   },
   "$defs": {
-    "digests": {"type": "object", "additionalProperties": {"type": "string"}},
-    "result": {"enum": ["detected", "not_detected", "failed", "not_verified", "not_applicable"], "description": "There is no 'pass' or 'safe': not_detected means the check ran and found nothing."},
-    "severity": {"enum": ["", "info", "low", "medium", "high", "critical", "unknown"]},
-    "evidence": {"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string"}, "path": {"type": "string"}, "line": {"type": "integer"}, "ref": {"type": "string"}, "note": {"type": "string"}}},
-    "finding": {
-      "type": "object", "required": ["id", "title", "severity", "basis", "patched"],
+    "digests": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "result": {
+      "enum": [
+        "detected",
+        "not_detected",
+        "failed",
+        "not_verified",
+        "not_applicable"
+      ],
+      "description": "There is no 'pass' or 'safe': not_detected means the check ran and found nothing."
+    },
+    "severity": {
+      "enum": [
+        "",
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical",
+        "unknown"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
       "properties": {
-        "id": {"type": "string"}, "title": {"type": "string"}, "severity": {"$ref": "#/$defs/severity"}, "category": {"type": "string"},
-        "basis": {"enum": ["static", "dynamic"], "description": "static = possibility found in code/files; dynamic = observed behaviour"},
-        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
-        "recommendation": {"type": "string"}, "patched": {"type": "boolean"}, "patch_ref": {"type": "string"}, "residual_risk": {"type": "string"}
+        "kind": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "severity",
+        "basis",
+        "patched"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "category": {
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "static",
+            "dynamic"
+          ],
+          "description": "static = possibility found in code/files; dynamic = observed behaviour"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "recommendation": {
+          "type": "string"
+        },
+        "patched": {
+          "type": "boolean"
+        },
+        "patch_ref": {
+          "type": "string"
+        },
+        "residual_risk": {
+          "type": "string"
+        }
       }
     },
     "check": {
-      "type": "object", "required": ["id", "area", "subject", "title", "result", "required"],
+      "type": "object",
+      "required": [
+        "id",
+        "area",
+        "subject",
+        "title",
+        "result",
+        "required"
+      ],
       "properties": {
-        "id": {"type": "string"},
-        "area": {"enum": ["provenance", "static", "supply_chain", "binary", "network", "data", "system", "remote", "stability", "license"]},
-        "subject": {"enum": ["source", "original", "hardened"]},
-        "title": {"type": "string"},
-        "result": {"$ref": "#/$defs/result"},
-        "severity": {"$ref": "#/$defs/severity"},
-        "required": {"type": "boolean"},
-        "tool": {"type": "object", "properties": {"name": {"type": "string"}, "version": {"type": "string"}, "image": {"type": "string"}, "db_version": {"type": "string"}, "db_updated": {"type": "string"}}},
-        "conditions": {"$ref": "#/$defs/digests"},
-        "raw_outputs": {"type": "array", "items": {"type": "string"}},
-        "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
-        "summary": {"type": "string"}, "error": {"type": "string"},
-        "limits": {"type": "array", "items": {"type": "string"}}
+        "id": {
+          "type": "string"
+        },
+        "area": {
+          "enum": [
+            "provenance",
+            "static",
+            "supply_chain",
+            "binary",
+            "network",
+            "data",
+            "system",
+            "remote",
+            "stability",
+            "license"
+          ]
+        },
+        "subject": {
+          "enum": [
+            "source",
+            "original",
+            "hardened"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "result": {
+          "$ref": "#/$defs/result"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "tool": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "image": {
+              "type": "string"
+            },
+            "db_version": {
+              "type": "string"
+            },
+            "db_updated": {
+              "type": "string"
+            }
+          }
+        },
+        "conditions": {
+          "$ref": "#/$defs/digests"
+        },
+        "raw_outputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/finding"
+          }
+        },
+        "summary": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "policy": {
-      "type": "object", "required": ["id", "title", "status", "reason", "static_verification", "dynamic_verification"],
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "status",
+        "reason",
+        "static_verification",
+        "dynamic_verification"
+      ],
       "properties": {
-        "id": {"type": "string"}, "title": {"type": "string"}, "policy": {"type": "string"},
-        "status": {"enum": ["applied", "not_applied", "not_verified", "failed", "exception"]},
-        "reason": {"type": "string"}, "patches": {"type": "array", "items": {"type": "string"}},
-        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
-        "static_verification": {"enum": ["verified", "violated", "not_verified", "not_applicable"]},
-        "dynamic_verification": {"enum": ["verified", "violated", "not_verified", "not_applicable"]},
-        "dynamic_note": {"type": "string"}, "feature_impact": {"type": "string"}, "alternative": {"type": "string"}
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "policy": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "applied",
+            "not_applied",
+            "not_verified",
+            "failed",
+            "exception"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "patches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "static_verification": {
+          "enum": [
+            "verified",
+            "violated",
+            "not_verified",
+            "not_applicable"
+          ]
+        },
+        "dynamic_verification": {
+          "enum": [
+            "verified",
+            "violated",
+            "not_verified",
+            "not_applicable"
+          ]
+        },
+        "dynamic_note": {
+          "type": "string"
+        },
+        "feature_impact": {
+          "type": "string"
+        },
+        "alternative": {
+          "type": "string"
+        }
       }
     },
-    "artifact": {"type": "object", "required": ["name", "sha256", "size"], "properties": {"name": {"type": "string"}, "path": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "size": {"type": "integer"}, "role": {"type": "string"}}}
+    "artifact": {
+      "type": "object",
+      "required": [
+        "name",
+        "sha256",
+        "size"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "role": {
+          "type": "string"
+        }
+      }
+    }
   }
 }

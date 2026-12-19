@@ -4,39 +4,160 @@
   "title": "OpenGuard run manifest (openguard.run/v1)",
   "description": "run.json: digests of every input and output and every container invocation of one pipeline run. The host name and user are deliberately not recorded.",
   "type": "object",
-  "required": ["schema", "id", "recipe", "profile", "platform", "engine", "created", "inputs", "images", "stages", "outputs"],
+  "required": [
+    "schema",
+    "id",
+    "recipe",
+    "profile",
+    "platform",
+    "engine",
+    "created",
+    "inputs",
+    "images",
+    "stages",
+    "outputs"
+  ],
   "properties": {
-    "schema": {"const": "openguard.run/v1"},
-    "id": {"type": "string"},
-    "recipe": {"type": "string"},
-    "recipe_path": {"type": "string"},
-    "profile": {"type": "string"},
-    "platform": {"type": "string"},
-    "engine": {"type": "string"},
-    "created": {"type": "string", "format": "date-time"},
-    "host": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Container runtime and isolation facts from the doctor check."},
-    "inputs": {"type": "object", "additionalProperties": {"type": "string"}},
-    "images": {"type": "object", "additionalProperties": {"type": "string"}},
-    "outputs": {"type": "object", "additionalProperties": {"type": "string"}},
+    "schema": {
+      "const": "openguard.run/v2"
+    },
+    "id": {
+      "type": "string"
+    },
+    "recipe": {
+      "type": "string"
+    },
+    "recipe_path": {
+      "type": "string"
+    },
+    "profile": {
+      "type": "string"
+    },
+    "platform": {
+      "type": "string"
+    },
+    "engine": {
+      "type": "string"
+    },
+    "created": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "host": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Container runtime and isolation facts from the doctor check."
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
     "stages": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name", "status"],
+        "required": [
+          "name",
+          "status"
+        ],
         "properties": {
-          "name": {"enum": ["collect", "analyze", "harden", "build", "verify", "report", "bundle"]},
-          "status": {"enum": ["running", "ok", "failed", "skipped"]},
-          "started": {"type": "string"}, "finished": {"type": "string"}, "error": {"type": "string"},
-          "notes": {"type": "array", "items": {"type": "string"}},
+          "name": {
+            "enum": [
+              "collect",
+              "analyze",
+              "harden",
+              "build",
+              "verify",
+              "report",
+              "bundle"
+            ]
+          },
+          "status": {
+            "enum": [
+              "running",
+              "ok",
+              "failed",
+              "skipped"
+            ]
+          },
+          "started": {
+            "type": "string"
+          },
+          "finished": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "containers": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "name": {"type": "string"}, "image": {"type": "string"}, "command": {"type": "array", "items": {"type": "string"}},
-                "network": {"type": "string"}, "user": {"type": "string"}, "limits": {"type": "object"},
-                "mounts": {"type": "array", "items": {"type": "string"}}, "started": {"type": "string"},
-                "duration": {"type": "string"}, "exit_code": {"type": "integer"}, "error": {"type": "string"}
+                "name": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                },
+                "command": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "network": {
+                  "type": "string"
+                },
+                "user": {
+                  "type": "string"
+                },
+                "limits": {
+                  "type": "object"
+                },
+                "mounts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "started": {
+                  "type": "string"
+                },
+                "duration": {
+                  "type": "string"
+                },
+                "exit_code": {
+                  "type": "integer"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
               }
             }
           }

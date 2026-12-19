@@ -55,22 +55,24 @@ func TreeDigest(root string, skip ...string) (string, int, error) {
 			return nil
 		}
 		if d.Type().IsRegular() {
-			files = append(files, p)
+			rel, _ := filepath.Rel(root, p)
+			files = append(files, filepath.ToSlash(rel))
 		}
 		return nil
 	})
 	if err != nil {
 		return "", 0, err
 	}
+	// Sorted by slash-separated relative path, so the digest is the same on
+	// every OS.
 	sort.Strings(files)
 	h := sha256.New()
-	for _, f := range files {
-		rel, _ := filepath.Rel(root, f)
-		sum, _, err := SHA256File(f)
+	for _, rel := range files {
+		sum, _, err := SHA256File(filepath.Join(root, filepath.FromSlash(rel)))
 		if err != nil {
 			return "", 0, err
 		}
-		fmt.Fprintf(h, "%s  %s\n", sum, filepath.ToSlash(rel))
+		fmt.Fprintf(h, "%s  %s\n", sum, rel)
 	}
 	return hex.EncodeToString(h.Sum(nil)), len(files), nil
 }
