@@ -6,7 +6,7 @@
 <tbody>
 {{range .Entries}}{{$r := .Latest}}
 <tr class="st-{{$r.Status}}">
-<td><a href="entries/{{.ID}}.html">{{$r.Program}}</a></td>
+<td><a href="{{page (printf "entries/%s" .ID)}}">{{$r.Program}}</a></td>
 <td>{{$r.Upstream.Version}} <code>{{short $r.Upstream.Commit}}</code></td>
 <td>{{$r.Profile.Title}}</td>
 <td>{{$r.Platform}}</td>

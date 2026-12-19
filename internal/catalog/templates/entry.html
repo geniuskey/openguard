@@ -1,5 +1,5 @@
-{{template "head" (head .R.Program "../" (canon (printf "entries/%s.html" .E.ID)))}}{{$r := .R}}
-<p class="crumb"><a href="../index.html">Catalog</a> / {{.E.ID}}</p>
+{{template "head" (head .R.Program "../" (canon (page (printf "entries/%s" .E.ID))))}}{{$r := .R}}
+<p class="crumb"><a href="{{home "../"}}">Catalog</a> / {{.E.ID}}</p>
 <h1>{{$r.Program}} {{$r.Upstream.Version}} <small>{{$r.Profile.Title}} · {{$r.Platform}}</small></h1>
 
 <section class="status st-{{$r.Status}}">

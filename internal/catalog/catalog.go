@@ -202,6 +202,21 @@ func applyReview(catalogDir string, r *Record) {
 // written as well.
 func Build(catalogDir, outDir, baseURL string) error {
 	baseURL = strings.TrimRight(baseURL, "/")
+	// Deployed (baseURL set), the host serves pages without ".html" and
+	// redirects the .html form; local builds keep file names that work
+	// when opened from disk.
+	page := func(path string) string {
+		if baseURL == "" {
+			return path + ".html"
+		}
+		return path
+	}
+	home := func(root string) string {
+		if baseURL == "" {
+			return root + "index.html"
+		}
+		return "/"
+	}
 	entries, err := Load(catalogDir)
 	if err != nil {
 		return err
@@ -226,8 +241,10 @@ func Build(catalogDir, outDir, baseURL string) error {
 		"base":        filepath.Base,
 		"add":         func(a, b int) int { return a + b },
 		"head": func(title, root, canonical string) map[string]string {
-			return map[string]string{"Title": title, "Root": root, "Canonical": canonical}
+			return map[string]string{"Title": title, "Root": root, "Canonical": canonical, "Home": home(root)}
 		},
+		"page": page,
+		"home": home,
 		"canon": func(path string) string {
 			if baseURL == "" {
 				return ""
@@ -292,7 +309,7 @@ func Build(catalogDir, outDir, baseURL string) error {
 		if len(lm) >= 10 {
 			lm = lm[:10]
 		}
-		fmt.Fprintf(&sm, "  <url><loc>%s/entries/%s.html</loc><lastmod>%s</lastmod></url>\n", baseURL, e.ID, lm)
+		fmt.Fprintf(&sm, "  <url><loc>%s/entries/%s</loc><lastmod>%s</lastmod></url>\n", baseURL, e.ID, lm)
 	}
 	sm.WriteString("</urlset>\n")
 	if err := fsutil.WriteFile(filepath.Join(outDir, "sitemap.xml"), []byte(sm.String())); err != nil {
