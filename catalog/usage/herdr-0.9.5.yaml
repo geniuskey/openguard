@@ -1,0 +1,37 @@
+# How to use the OpenGuard builds of herdr 0.9.5, shown on the catalog entry
+# pages and in the release notes. Written by a person; keep it to what the
+# reports verified.
+title: Using this build
+sections:
+  - title: Install
+    text: >-
+      Linux: the release file is the herdr executable itself. Windows: unzip the
+      package and keep the conpty folder next to herdr.exe; herdr needs it to
+      start terminals.
+    code: |
+      # Linux x86_64 (use ...-linux-aarch64 on ARM)
+      chmod +x openguard-herdr-0.9.5-offline-linux-x86_64
+      mv openguard-herdr-0.9.5-offline-linux-x86_64 ~/.local/bin/herdr
+  - title: Remote hosts (herdr --remote)
+    text: >-
+      herdr --remote works as in upstream herdr, except that this build never
+      downloads herdr onto a remote host. A host that already has herdr 0.9.5
+      installed is attached as before, and a Linux host of the client's own
+      platform is set up from the client itself. For any other host (another architecture, or a
+      Windows host), download the file for that host from the release and point
+      HERDR_REMOTE_BINARY at it. It is needed only for the first connection;
+      later connections use the installed copy.
+    code: |
+      # Linux client -> Linux aarch64 host
+      HERDR_REMOTE_BINARY=./openguard-herdr-0.9.5-offline-linux-aarch64 herdr --remote user@arm-host
+
+      # Windows host (Windows hosts are always installed from the package zip); PowerShell:
+      $env:HERDR_REMOTE_BINARY = "C:\dl\openguard-herdr-0.9.5-offline-windows-x86_64.zip"
+      herdr --remote user@win-host
+  - title: Notes
+    text: >-
+      Install this build, not upstream herdr, on remote hosts as well: an
+      upstream remote server makes its own requests to herdr.dev. Remote
+      attach was verified with loopback SSH remotes inside the isolated test
+      environment (install, session view and input), not against a real SSH
+      server; SSH authentication itself was not part of the test.

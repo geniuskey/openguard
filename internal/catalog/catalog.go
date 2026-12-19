@@ -85,6 +85,48 @@ type Review struct {
 	LicenseCheck string `yaml:"license_and_trademark_check"`
 }
 
+// Usage is catalog/usage/<program>-<version>.yaml, written by a person:
+// how to use the builds of one program version. Shown on the entry pages and
+// put into the release notes.
+type Usage struct {
+	Title    string         `yaml:"title"`
+	Sections []UsageSection `yaml:"sections"`
+}
+
+type UsageSection struct {
+	Title string `yaml:"title"`
+	Text  string `yaml:"text"`
+	Code  string `yaml:"code"`
+}
+
+// LoadUsage reads the usage file of a program version; nil when there is none.
+func LoadUsage(catalogDir, programID, version string) (*Usage, error) {
+	data, err := os.ReadFile(filepath.Join(catalogDir, "usage", programID+"-"+version+".yaml"))
+	if os.IsNotExist(err) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	var u Usage
+	if err := yaml.Unmarshal(data, &u); err != nil {
+		return nil, fmt.Errorf("usage %s-%s: %w", programID, version, err)
+	}
+	return &u, nil
+}
+
+// Markdown renders the usage for release notes.
+func (u *Usage) Markdown() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "## %s\n", u.Title)
+	for _, s := range u.Sections {
+		fmt.Fprintf(&b, "\n### %s\n\n%s\n", s.Title, strings.TrimSpace(s.Text))
+		if c := strings.TrimRight(s.Code, "\n"); c != "" {
+			fmt.Fprintf(&b, "\n```\n%s\n```\n", c)
+		}
+	}
+	return b.String()
+}
+
 // Add copies a run's reports into the catalog and writes its record.
 func Add(runDir, catalogDir string) (string, error) {
 	var doc pipeline.ReportDoc
@@ -276,7 +318,11 @@ func Build(catalogDir, outDir, baseURL string) error {
 		return err
 	}
 	for _, e := range entries {
-		if err := render("entry.html", filepath.Join("entries", e.ID+".html"), map[string]any{"E": e, "R": e.Latest, "Generated": gen}); err != nil {
+		usage, err := LoadUsage(catalogDir, e.Latest.ProgramID, e.Latest.Upstream.Version)
+		if err != nil {
+			return err
+		}
+		if err := render("entry.html", filepath.Join("entries", e.ID+".html"), map[string]any{"E": e, "R": e.Latest, "Usage": usage, "Generated": gen}); err != nil {
 			return err
 		}
 	}
