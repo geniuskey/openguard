@@ -192,8 +192,15 @@ func gitShim(args []string) int {
 		fmt.Fprintln(os.Stderr, "openguard-observer: real git not found")
 		return 127
 	}
-	cmd := exec.Command(real, args...)
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	// Local git commands only, but never let one wait for a prompt or run
+	// forever inside the scenario.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, real, args...)
+	killTree(cmd)
+	cmd.WaitDelay = 5 * time.Second
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never", "GIT_ASKPASS=", "SSH_ASKPASS=")
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		var ee *exec.ExitError
 		if errors.As(err, &ee) {
@@ -382,6 +389,10 @@ func step(out string, args []string) int {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, cmdArgv[0], cmdArgv[1:]...)
+	killTree(cmd)
+	// A background child can keep the pipes open after the step's process
+	// has exited (or been killed): stop waiting for them after a while.
+	cmd.WaitDelay = 10 * time.Second
 	var so, se bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &so, &se
 	start := stamp()
@@ -389,6 +400,9 @@ func step(out string, args []string) int {
 	if err := cmd.Run(); err != nil {
 		var ee *exec.ExitError
 		switch {
+		case errors.Is(err, exec.ErrWaitDelay) && cmd.ProcessState != nil:
+			rc = cmd.ProcessState.ExitCode()
+			se.WriteString("\nopenguard-observer: the step exited but a child kept its output open\n")
 		case ctx.Err() != nil:
 			rc = 124
 			se.WriteString("\nopenguard-observer: step timed out\n")

@@ -117,6 +117,23 @@ manifest check writes it) and the pane shell's `.bash_history`.
   on Linux (`src/noninteractive_process.rs`), so the same patches cover it.
   The Windows observation also records any direct connection the process
   tree attempts (Filtering Platform events), in case a path was missed.
+- Observed on Windows Server 2022 in CI (first complete run, 2026-12-19):
+  - The upstream `herdr.exe` made the same curl requests to `herdr.dev` as on
+    Linux: two at start-up, plus one each for `update` and `manifests`.
+    `plugin` ran git.
+  - The rebuilt `herdr.exe` made none of these.
+  - The Filtering Platform log showed no direct connection by `herdr.exe`
+    itself in either build.
+  - The pane shell (PowerShell 7) contacted `www.microsoft.com` on port 80;
+    the firewall blocked it.
+    - Our reading is that this is PowerShell's own update or certificate
+      check. It was not verified further.
+    - The report attributes it to the workload, not to herdr.
+    - It is outside this recipe's scope: herdr starts the user's shell but
+      does not control what that shell does.
+  - The pane shell did not keep the `PATH` the scenario set: `curl.exe`
+    resolved to `System32`. The workload probe therefore names the recording
+    shim by its full path.
 
 ## Not verified for this recipe
 

@@ -135,15 +135,19 @@ jobs:
         run: sandbox/windows/isolate.ps1
       - name: Build (network blocked)
         shell: bash
+        timeout-minutes: 90
         run: ./bin/openguard stage build --run "$(cat run-path.txt)" --jobs 4
       - name: Observe original and build (network blocked)
         if: always()
         shell: bash
+        timeout-minutes: 40
         run: ./bin/openguard stage observe --run "$(cat run-path.txt)"
       - name: Stop leftovers and lift the block for the upload
         if: always()
         run: |
-          Get-Process herdr, OpenConsole -ErrorAction SilentlyContinue | Stop-Process -Force
+          $w = (Resolve-Path work).Path
+          Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($w, [System.StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
+          Get-Process herdr, OpenConsole, og-observe -ErrorAction SilentlyContinue | Stop-Process -Force
           Set-NetFirewallProfile -All -DefaultOutboundAction Allow
           Get-NetFirewallRule -Direction Outbound -Action Allow -Enabled False | Enable-NetFirewallRule
       - name: Pack

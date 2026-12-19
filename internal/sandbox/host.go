@@ -62,6 +62,7 @@ func RunHost(ctx context.Context, s HostSpec) (Record, error) {
 	// output pipes and keep them open after the process itself has exited;
 	// stop waiting for them after a grace period.
 	cmd.WaitDelay = 30 * time.Second
+	killTree(cmd)
 	start := time.Now()
 	err := cmd.Run()
 	rec.Duration = time.Since(start).Round(time.Second).String()

@@ -261,6 +261,11 @@ func (c *Ctx) observeHost(env Environment, subject, payload, out string, idle in
 		Env: map[string]string{"OG_IDLE_SECONDS": strconv.Itoa(idle), "OG_OUT": out, "OG_BIN": filepath.Join(payload, filepath.Base(t.Artifact)),
 			"OG_OBSERVE": shim, "OG_SHIMS": shims, "OG_HOME": home},
 		Dir: home, Timeout: time.Duration(idle+600) * time.Second, Stdout: lf, Stderr: lf, Isolation: iso.Summary})
+	// Nothing started from the payload or the shims may outlive the run.
+	if left := sandbox.KillUnder(filepath.Dir(payload)); left != "" {
+		rec.Note = strings.TrimSpace(rec.Note + " stopped after the scenario: " + strings.ReplaceAll(left, "\r\n", ", "))
+		fmt.Fprintf(lf, "\nopenguard: stopped leftover processes: %s\n", left)
+	}
 	c.Run.AddContainer("observe", rec)
 	return err
 }
