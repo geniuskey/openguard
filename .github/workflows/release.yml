@@ -88,34 +88,44 @@ jobs:
             [ "$(yq -r .decision "$rv")" = approved ] || { echo "::error::$rv: decision is not approved"; exit 1; }
             [ "$(yq -r .download_url "$rv")" = "$url" ] || { echo "::error::$rv: download_url must be $url"; exit 1; }
             name=$(basename "$b")
+            # the program itself: the executable on Linux; on Windows the
+            # package herdr.exe needs (herdr.exe, ConPTY, notices), as upstream ships it
             if [ -f "$b/herdr.exe" ]; then
-              (cd "$(dirname "$b")" && find "$name" -exec touch -h -d 1980-01-02T00:00:00Z {} + && find "$name" -type f | LC_ALL=C sort | zip -X -q "$OLDPWD/dist/$name.zip" -@)
+              cp "$b/herdr-windows-x86_64.zip" "dist/$name.zip"
             else
-              tar -C "$(dirname "$b")" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - "$name" | gzip -n > "dist/$name.tar.gz"
+              cp "$b/herdr" "dist/$name"
             fi
+            # the whole bundle: reports, patches, licences and notices, source, SBOM
+            tar -C "$(dirname "$b")" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - "$name" | gzip -n > "dist/$name-bundle.tar.gz"
+            [ -f dist/LICENSE ] || cp "$b/LICENSE" dist/LICENSE
             echo "- \`$entry\`: run $run, gate $gate, review by $(yq -r .reviewer "$rv") on $(yq -r .date "$rv")" >> reviews.md
             n=$((n+1))
           done
           [ "$n" -gt 0 ] || { echo "::error::no bundles in run $RUN_ID"; exit 1; }
-          (cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+          (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
       - name: Write release notes
         run: |
           sha=$(jq -r .head_sha run.json)
           cat > dist/NOTES.md <<EOF
-          OpenGuard build, not an official upstream release. Each archive holds the
-          program, \`SECURITY_REPORT.md\`, \`report.json\`, \`NETWORK_REPORT.json\`, the
-          patches, licences and notices, the SBOM and \`BUILD.md\`.
+          OpenGuard build, not an official upstream release.
+
+          | File | What it is |
+          |---|---|
+          | \`openguard-herdr-<version>-offline-linux-<arch>\` | the program (Linux executable; \`chmod +x\` after download) |
+          | \`openguard-herdr-<version>-offline-windows-x86_64.zip\` | the program for Windows: \`herdr.exe\` with the ConPTY files it needs, in upstream's package layout (also usable as \`HERDR_REMOTE_BINARY\`) |
+          | \`*-bundle.tar.gz\` | everything for that target: \`SECURITY_REPORT.md\`, \`report.json\`, \`NETWORK_REPORT.json\`, patches, licences and third-party notices, corresponding source, SBOM, \`BUILD.md\` |
+          | \`LICENSE\` | Herdr's licence (Apache-2.0); third-party notices are in each bundle |
 
           Built by [Pipeline run $RUN_ID](https://github.com/$REPO/actions/runs/$RUN_ID)
           from commit \`$sha\`. Reviewed bundles:
 
           $(cat reviews.md)
 
-          Verify an archive and the program in it:
+          Verify a download:
 
           \`\`\`
           sha256sum -c SHA256SUMS --ignore-missing
-          gh attestation verify <archive or program> -R $REPO
+          gh attestation verify <file> -R $REPO
           \`\`\`
 
           Reports and residual risks: https://openguard.euiyun.com
@@ -142,12 +152,10 @@ jobs:
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
-            dist/*.tar.gz
-            dist/*.zip
+            dist/openguard-*
       - name: Create the release
         run: |
-          shopt -s nullglob
           draft=; [ "${{ inputs.draft }}" = true ] && draft=--draft
           gh release create "${{ inputs.tag }}" -R "${{ github.repository }}" --target "${{ github.sha }}" $draft \
             --title "${{ inputs.tag }}" --notes-file dist/NOTES.md \
-            dist/*.tar.gz dist/*.zip dist/SHA256SUMS
+            dist/openguard-* dist/LICENSE dist/SHA256SUMS
