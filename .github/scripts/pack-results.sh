@@ -9,7 +9,7 @@ for run in work/runs/*/*; do
   out="$dst/$(basename "$(dirname "$run")")/$(basename "$run")"
   mkdir -p "$out"
   cp "$run/run.json" "$out/" 2>/dev/null
-  for d in stages/report bundle stages/observe stages/verify stages/analyze/raw stages/build/logs stages/fetch/logs; do
+  for d in stages/report bundle stages/observe stages/verify stages/analyze/raw stages/analyze/logs stages/collect stages/build/logs stages/fetch/logs; do
     [ -d "$run/$d" ] || continue
     mkdir -p "$out/$d"
     # leave out program copies and VM scratch (<subject>-bin, -vm, -shims, -home)
