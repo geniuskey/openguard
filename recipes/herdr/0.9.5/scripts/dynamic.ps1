@@ -58,7 +58,7 @@ $server = Start-Process -FilePath $BIN -ArgumentList "server" -PassThru -WindowS
 $up = "fail"
 for ($i = 0; $i -lt 60; $i++) {
   $s = & $BIN status server --json 2>&1 | Out-String
-  if ($LASTEXITCODE -eq 0 -and $s -match '"running"') { $up = "pass"; break }
+  if ($LASTEXITCODE -eq 0 -and $s -match '"running"\s*:\s*true') { $up = "pass"; break }
   Start-Sleep -Milliseconds 500
 }
 Check "server_starts" $up "headless server reachable over its local named pipe"
@@ -119,6 +119,9 @@ Phase "cmd-version";   Step "cmd_version" @('--version') | Out-Null
 # - remote-override: a Windows host, installed from the package given in
 #   HERDR_REMOTE_BINARY (the bundle's herdr-windows-x86_64.zip), then attached.
 $LOOP = $env:OG_LOOPBACK_ROOT
+# herdr's Windows installer adds its bin directory to the user's PATH in the
+# registry; the subjects share this VM's user, so put the value back afterwards.
+$UserPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 $SSH = Join-Path $SHIMS "ssh.exe"
 $ZIP = Join-Path (Split-Path $BIN) "herdr-windows-x86_64.zip"
 if (-not (Test-Path $ZIP)) {
@@ -162,14 +165,22 @@ Step "remote_download_read" @('pane', 'read', $DP, '--lines', '40') | Out-Null
 Phase "remote-override"
 # The same with HERDR_REMOTE_BINARY = the package: no download is needed.
 $OP = TabPane "og-remote"
-$installed = $false
+$installed = $false; $up = $false
 if ($OP -and (Attach "remote_override" $OP "win.og-loopback" $ZIP)) {
-  for ($i = 0; $i -lt 120 -and -not $installed; $i++) {
-    if ((Test-Path (RemoteHerdr "win")) -and (RStep "remote_status" "win" @('status', 'server', '--json') 30) -and ((StepOut "remote_status") -match '"running"')) { $installed = $true } else { Start-Sleep -Seconds 1 }
+  # first the install (the package's herdr.exe in place), then the remote server the attach starts
+  for ($i = 0; $i -lt 180 -and -not $installed; $i++) { if (Test-Path (RemoteHerdr "win")) { $installed = $true } else { Start-Sleep -Seconds 1 } }
+  for ($i = 0; $i -lt 90 -and $installed -and -not $up; $i++) {
+    if ((RStep "remote_status" "win" @('status', 'server', '--json') 30) -and ((StepOut "remote_status") -match '"running"\s*:\s*true')) { $up = $true } else { Start-Sleep -Seconds 1 }
   }
 }
-if ($installed) {
+if ($installed -and $up) {
   Check "remote_install_override" "pass" "with HERDR_REMOTE_BINARY the package was installed on a Windows SSH host (no download) and its server started"
+} elseif ($installed) {
+  Check "remote_install_override" "fail" "package installed, but the remote server did not start"
+} else {
+  Check "remote_install_override" "fail" "install from HERDR_REMOTE_BINARY (package) did not complete"
+}
+if ($up) {
   RStep "remote_ws_create" "win" @('workspace', 'create', '--label', 'og-remote-ws') | Out-Null
   if (Step "remote_view" @('pane', 'wait-output', $OP, '--match', 'og-remote-ws', '--timeout', '60000') 70) {
     Check "remote_session_view" "pass" "workspace created on the remote server is shown by the attached local client"
@@ -182,12 +193,12 @@ if ($installed) {
     Check "remote_input" "pass" "command typed into the local client ran in a shell on the remote"
   } else { Check "remote_input" "fail" "command typed into the local client did not reach the remote shell" }
 } else {
-  Check "remote_install_override" "fail" "install from HERDR_REMOTE_BINARY (package) did not complete"
-  Check "remote_session_view" "fail" "not reached"
-  Check "remote_input" "fail" "not reached"
+  Check "remote_session_view" "fail" "not reached: remote server not running"
+  Check "remote_input" "fail" "not reached: remote server not running"
 }
 Step "remote_override_read" @('pane', 'read', $OP, '--lines', '40') | Out-Null
 RStep "remote_server_stop" "win" @('server', 'stop') 30 | Out-Null
+[Environment]::SetEnvironmentVariable('Path', $UserPath, 'User')
 
 # --- shutdown -----------------------------------------------------------------
 Phase "shutdown"

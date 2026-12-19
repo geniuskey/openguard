@@ -47,7 +47,7 @@ fi
 SERVER_WRAPPER=$!
 up=fail
 for i in $(seq 1 60); do
-  if "$BIN" status server --json > "$OUT/steps/status-poll.out" 2>&1 && grep -q '"running"' "$OUT/steps/status-poll.out"; then up=pass; break; fi
+  if "$BIN" status server --json > "$OUT/steps/status-poll.out" 2>&1 && grep -Eq '"running": *true' "$OUT/steps/status-poll.out"; then up=pass; break; fi
   sleep 0.5
 done
 check server_starts "$up" "headless server reachable over its local socket"
@@ -122,7 +122,8 @@ same_file() { # A B: identical contents (sha256sum is in coreutils; cmp is not o
   [ -f "$1" ] && [ -f "$2" ] && [ "$(sha256sum < "$1")" = "$(sha256sum < "$2")" ]
 }
 remote_up() { # LABEL: wait until that remote's herdr server answers
-  for i in $(seq 1 60); do remote "$1" status server --json 2>/dev/null | grep -q '"running"' && return 0; sleep 0.5; done
+  # "running" alone also matches "running":false; slow VMs need the longer wait
+  for i in $(seq 1 180); do remote "$1" status server --json 2>/dev/null | grep -Eq '"running": *true' && return 0; sleep 0.5; done
   return 1
 }
 tab_pane() { # LABEL: open a tab, print its pane id

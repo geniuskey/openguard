@@ -27,6 +27,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -166,11 +167,7 @@ esac
 // left out on purpose: inherited from PowerShell 7 it makes Windows
 // PowerShell 5.1 load modules it cannot use (Expand-Archive fails).
 func (r *loopbackRemote) env() []string {
-	path := os.Getenv("PATH")
-	if r.fakeBin != "" {
-		path = r.fakeBin + string(os.PathListSeparator) + path
-	}
-	env := []string{"PATH=" + path, "HOME=" + r.home, "OG_LOOPBACK_REMOTE=" + r.label}
+	env := []string{"PATH=" + strings.Join(r.path(), string(os.PathListSeparator)), "HOME=" + r.home, "OG_LOOPBACK_REMOTE=" + r.label}
 	for _, k := range []string{"USER", "LOGNAME", "LANG", "TERM", "OG_OUT", "OG_LOOPBACK_ROOT"} {
 		if v, ok := os.LookupEnv(k); ok {
 			env = append(env, k+"="+v)
@@ -193,6 +190,37 @@ func (r *loopbackRemote) env() []string {
 		_ = os.MkdirAll(filepath.Join(r.root, "tmp"), 0o700)
 	}
 	return env
+}
+
+// path is the remote's PATH: the fake platform tools, the observer shims (so
+// the remote's own network tools are still recorded) and the system
+// directories. Nothing else from the caller: a herdr the client can see must
+// not count as installed on the "remote" (on Windows the caller's PATH can
+// even carry another subject's install, added to the user's registry PATH).
+func (r *loopbackRemote) path() []string {
+	var p []string
+	if r.fakeBin != "" {
+		p = append(p, r.fakeBin)
+	}
+	if d := os.Getenv("OG_SHIMS"); d != "" {
+		p = append(p, d)
+	} else if self, err := exec.LookPath(filepath.Base(os.Args[0])); err == nil {
+		p = append(p, filepath.Dir(self)) // the shim directory, as found on the caller's PATH
+	}
+	if runtime.GOOS != "windows" {
+		return append(p, "/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin")
+	}
+	if r.fakeBin != "" {
+		if sh := posixShell(); sh != "" {
+			p = append(p, filepath.Dir(sh))
+		}
+	}
+	root := os.Getenv("SystemRoot")
+	if root == "" {
+		root = `C:\Windows`
+	}
+	return append(p, filepath.Join(root, "System32"), root, filepath.Join(root, "System32", "Wbem"),
+		filepath.Join(root, "System32", "WindowsPowerShell", "v1.0"), filepath.Join(root, "System32", "OpenSSH"))
 }
 
 // posixShell finds sh: /bin/sh, or on Windows the sh of Git for Windows.
