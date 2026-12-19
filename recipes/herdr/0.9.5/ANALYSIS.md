@@ -176,7 +176,12 @@ manifest check writes it) and the pane shell's `.bash_history`.
   path, but not SSH itself (authentication, host keys, the SSH protocol,
   `ControlMaster` sharing). A host of another platform is only reported by
   `uname`; on Linux the binary installed with `HERDR_REMOTE_BINARY` is the
-  client's own, and on Windows no Linux host is attached.
+  client's own, and on Windows no Linux host is attached (the Windows
+  download check stops before any install). A loopback Windows host shares
+  the VM's process list: herdr's search for running `herdr.exe` processes of
+  the same user (`windows_remote_binary_candidate_command`) finds the client
+  itself, so a Windows host is only used with `HERDR_REMOTE_BINARY`, where
+  herdr installs from the package regardless.
 - Timers longer than the idle window (the 30-minute re-check). The patch
   removes the start-up and periodic paths together because both are gated by
   the same `background_updates` policy flag.

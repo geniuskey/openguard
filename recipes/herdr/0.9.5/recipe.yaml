@@ -146,7 +146,7 @@ dynamic:
     - {id: cmd-plugin, trigger: user, description: "herdr plugin install --yes ogulcancelik/herdr-plugin-examples"}
     - {id: cmd-version, trigger: user, description: "herdr --version"}
     - {id: remote-seed, trigger: user, description: "Linux: herdr --remote to a same-platform SSH host without herdr (loopback remote): install prompt approved, attach, remote workspace and shell input"}
-    - {id: remote-download, trigger: user, description: "herdr --remote to an SSH host without herdr for which upstream downloads a release (Linux: a host reporting another platform; Windows: a Windows host): install prompt approved"}
+    - {id: remote-download, trigger: user, description: "herdr --remote to an SSH host without herdr that reports another platform (from Linux: the other Linux architecture; from Windows: Linux x86_64), so upstream downloads a release: install prompt approved"}
     - {id: remote-override, trigger: user, description: "herdr --remote with HERDR_REMOTE_BINARY naming a local file (Linux: the client binary, to a host reporting another platform; Windows: the bundle's herdr-windows-x86_64.zip, to a Windows host, then attach, remote workspace and shell input)"}
     - {id: shutdown, trigger: user, description: "herdr server stop"}
   expectations:

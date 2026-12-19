@@ -199,10 +199,12 @@ environment (RHEL 8 has Python 3.6 only; Windows has no POSIX tools):
    per host label, with a clean environment and the standard streams passed
    through; `scp` copies into that home. A label `linux-x86_64` or
    `linux-aarch64` makes `uname` report that platform instead of the real
-   one. This lets a scenario exercise SSH features (herdr's `--remote`
+   one (on Windows those commands run in Git for Windows' MSYS `sh`). This lets a scenario exercise SSH features (herdr's `--remote`
    install and attach) end to end with no network. It is a stand-in, not an
-   sshd: no authentication, host keys or SSH protocol are involved, and
-   another platform is only reported, not emulated.
+   sshd: no authentication, host keys or SSH protocol are involved,
+   another platform is only reported, not emulated, and the remote shares
+   the machine's process list (a program that looks for its own running
+   processes on the "remote" will find the local ones).
 2. **System-level records.** Linux: every process runs under `strace -f`
    (`execve`, `connect`, `bind`, `listen`, `sendto`, `sendmsg`), so a direct
    `AF_INET`/`AF_INET6` socket call is caught even from code that uses no

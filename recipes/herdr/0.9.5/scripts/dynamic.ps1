@@ -21,6 +21,9 @@ $env:HOME = $H; $env:XDG_CONFIG_HOME = "$H\config"; $env:XDG_STATE_HOME = "$H\st
 $env:APPDATA = "$H\appdata"; $env:LOCALAPPDATA = "$H\localappdata"
 $env:PATH = "$SHIMS;$env:PATH"
 $env:OG_OUT = $OUT
+# Loopback SSH remotes live here; set before the server starts, because pane
+# shells (and the herdr --remote clients started in them) inherit its environment.
+$env:OG_LOOPBACK_ROOT = Join-Path $H "og-loopback"
 Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber | ConvertTo-Json | Set-Content (Join-Path $OUT "os-release.json")
 
 function Phase([string]$n) { & $OBS phase $n | Out-Null }
@@ -107,12 +110,14 @@ Phase "cmd-version";   Step "cmd_version" @('--version') | Out-Null
 # The ssh/scp shims answer hosts named *.og-loopback themselves (og-observe
 # loopback.go): the remote command runs on this VM through cmd.exe, as
 # Windows OpenSSH runs it, in that host's own profile directory under
-# OG_LOOPBACK_ROOT and with a clean environment. herdr installs a Windows host
-# from a package (upstream: downloaded from herdr.dev), so the scenario first
-# checks the download path and then attaches with HERDR_REMOTE_BINARY set to
-# the package (the bundle's herdr-windows-x86_64.zip).
-$LOOP = Join-Path $H "og-loopback"
-$env:OG_LOOPBACK_ROOT = $LOOP
+# OG_LOOPBACK_ROOT and with a clean environment.
+# - remote-download: a host that reports Linux x86_64 (its commands run in
+#   Git for Windows' sh). A loopback Windows host cannot be used here: it
+#   shares this VM's process list, and herdr's search for running herdr.exe
+#   processes of the same user would find the client itself.
+# - remote-override: a Windows host, installed from the package given in
+#   HERDR_REMOTE_BINARY (the bundle's herdr-windows-x86_64.zip), then attached.
+$LOOP = $env:OG_LOOPBACK_ROOT
 $SSH = Join-Path $SHIMS "ssh.exe"
 $ZIP = Join-Path (Split-Path $BIN) "herdr-windows-x86_64.zip"
 if (-not (Test-Path $ZIP)) {
@@ -146,9 +151,9 @@ $cfgDir = Join-Path $env:XDG_CONFIG_HOME "herdr"; New-Item -ItemType Directory -
 [System.IO.File]::AppendAllText((Join-Path $cfgDir "config.toml"), "`nonboarding = false`n", (New-Object System.Text.UTF8Encoding($false)))
 
 Phase "remote-download"
-# A Windows host without herdr: upstream downloads the release package.
+# A Linux host without herdr: upstream downloads the release binary for it.
 $DP = TabPane "og-remote-dl"
-if ($DP -and (Attach "remote_download" $DP "win-dl.og-loopback")) {
+if ($DP -and (Attach "remote_download" $DP "linux-x86_64.og-loopback")) {
   Step "remote_download_wait" @('pane', 'wait-output', $DP, '--match', 'OG_ATTACH_EXIT', '--timeout', '90000') 100 | Out-Null
 }
 Step "remote_download_read" @('pane', 'read', $DP, '--lines', '40') | Out-Null

@@ -162,7 +162,9 @@ esac
 
 // env is the environment a fresh SSH login would get: nothing from the
 // caller except PATH (so the shims keep recording), the terminal type, the
-// user name and, on Windows, the variables the system needs.
+// user name and, on Windows, the variables the system needs. PSModulePath is
+// left out on purpose: inherited from PowerShell 7 it makes Windows
+// PowerShell 5.1 load modules it cannot use (Expand-Archive fails).
 func (r *loopbackRemote) env() []string {
 	path := os.Getenv("PATH")
 	if r.fakeBin != "" {
@@ -177,7 +179,7 @@ func (r *loopbackRemote) env() []string {
 	if runtime.GOOS == "windows" {
 		for _, k := range []string{"SystemRoot", "SystemDrive", "windir", "ComSpec", "PATHEXT", "NUMBER_OF_PROCESSORS",
 			"PROCESSOR_ARCHITECTURE", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "CommonProgramFiles",
-			"ProgramData", "PSModulePath", "USERNAME", "USERDOMAIN", "COMPUTERNAME", "OS"} {
+			"ProgramData", "USERNAME", "USERDOMAIN", "COMPUTERNAME", "OS"} {
 			if v, ok := os.LookupEnv(k); ok {
 				env = append(env, k+"="+v)
 			}
@@ -201,7 +203,9 @@ func posixShell() string {
 	if p := os.Getenv("OG_LOOPBACK_SH"); p != "" {
 		return p
 	}
-	for _, p := range []string{`C:\Program Files\Git\bin\sh.exe`, `C:\Program Files\Git\usr\bin\sh.exe`} {
+	// usr\bin\sh.exe is the MSYS shell itself; bin\sh.exe is a launcher that
+	// puts Git's own usr\bin first on PATH, ahead of a fake uname.
+	for _, p := range []string{`C:\Program Files\Git\usr\bin\sh.exe`, `C:\Program Files\Git\bin\sh.exe`} {
 		if st, err := os.Stat(p); err == nil && !st.IsDir() {
 			return p
 		}
