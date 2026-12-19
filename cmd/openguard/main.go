@@ -370,7 +370,7 @@ func cmdStage(ctx context.Context, args []string) error {
 
 func cmdCatalog(args []string) error {
 	if len(args) < 1 {
-		return errors.New("usage: openguard catalog add|build ...")
+		return errors.New("usage: openguard catalog add|build|usage ...")
 	}
 	fs := flag.NewFlagSet("catalog", flag.ContinueOnError)
 	dir := fs.String("catalog", "catalog", "catalog directory")
@@ -399,6 +399,19 @@ func cmdCatalog(args []string) error {
 		}
 		abs, _ := filepath.Abs(filepath.Join(*out, "index.html"))
 		fmt.Println("site:", abs)
+		return nil
+	case "usage":
+		if len(args) < 3 {
+			return errors.New("usage: openguard catalog usage <program-id> <version>  (prints catalog/usage/<program>-<version>.yaml as Markdown)")
+		}
+		if err := fs.Parse(args[3:]); err != nil {
+			return err
+		}
+		u, err := catalog.LoadUsage(*dir, args[1], args[2])
+		if err != nil || u == nil {
+			return err
+		}
+		fmt.Print(u.Markdown())
 		return nil
 	}
 	return fmt.Errorf("unknown catalog command %q", args[0])

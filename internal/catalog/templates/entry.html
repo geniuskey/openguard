@@ -13,6 +13,12 @@
 </section>
 
 <p class="disclaimer">{{$r.Disclaimer}}</p>
+{{with .Usage}}
+<h2>{{.Title}}</h2>
+{{range .Sections}}<h3>{{.Title}}</h3>
+<p>{{.Text}}</p>
+{{if .Code}}<pre><code>{{.Code}}</code></pre>{{end}}
+{{end}}{{end}}
 
 <h2>Facts</h2>
 <table class="kv">

@@ -103,6 +103,8 @@ jobs:
           done
           [ "$n" -gt 0 ] || { echo "::error::no bundles in run $RUN_ID"; exit 1; }
           (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod, cache: false}
       - name: Write release notes
         run: |
           sha=$(jq -r .head_sha run.json)
@@ -130,6 +132,10 @@ jobs:
 
           Reports and residual risks: https://openguard.euiyun.com
           EOF
+          # how to use it: catalog/usage/<program>-<version>.yaml, if there is one
+          prog=${TAG%%-v*}; ver=${TAG#*-v}; ver=${ver%-og.*}
+          usage=$(go run ./cmd/openguard catalog usage "$prog" "$ver")
+          [ -z "$usage" ] || printf '\n%s\n' "$usage" >> dist/NOTES.md
       - uses: actions/upload-artifact@v4
         with: {name: release-dist, path: dist/, retention-days: 7}
 

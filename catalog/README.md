@@ -5,6 +5,7 @@
 | `records/<entry>/<run-id>.json` | `openguard catalog add` | Catalog record of one run ([schema](../schemas/catalog-record.schema.json)) |
 | `reports/<entry>/<run-id>/` | `openguard catalog add` | Copies of `SECURITY_REPORT.md`, `report.json`, `NETWORK_REPORT.json`, `SHA256SUMS` |
 | `reviews/<entry>/<run-id>.yaml` | **a person** | Review decision (see below) |
+| `usage/<program>-<version>.yaml` | **a person** | How to use the builds of that version: shown on the entry pages and added to the release notes |
 
 `openguard catalog build` renders `site/` from these files. The site has no
 JavaScript and loads no external resources.
