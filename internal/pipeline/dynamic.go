@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -260,16 +261,48 @@ func destination(a Attempt) string {
 		}
 	}
 	if a.Tool == "ssh" || a.Tool == "scp" || a.Tool == "sftp" {
-		for _, arg := range a.Argv {
-			if !strings.HasPrefix(arg, "-") {
-				return "ssh:" + arg
-			}
+		if d := sshDestination(a.Tool, a.Argv); d != "" {
+			return "ssh:" + d
 		}
 	}
 	if a.Tool == "git" {
 		return "git " + a.Subcommand + " (remote configured in repository)"
 	}
 	return "(no URL in arguments)"
+}
+
+// sshFlagsWithArg are the OpenSSH client options that take a value.
+const sshFlagsWithArg = "bcDEeFIiJLlmOoPpQRSWw"
+
+// sshDestination returns the host an ssh, scp or sftp command line names:
+// the first word that is neither an option nor an option's value (for scp,
+// the first host:path operand).
+func sshDestination(tool string, argv []string) string {
+	for i := 0; i < len(argv); i++ {
+		a := argv[i]
+		if a == "--" {
+			continue
+		}
+		if len(a) > 1 && a[0] == '-' {
+			for j := 1; j < len(a); j++ {
+				if strings.IndexByte(sshFlagsWithArg, a[j]) >= 0 {
+					if j == len(a)-1 {
+						i++
+					}
+					break
+				}
+			}
+			continue
+		}
+		if tool == "scp" {
+			if h, _, ok := strings.Cut(a, ":"); ok && len(h) > 1 && !strings.ContainsAny(h, `/\`) {
+				return h
+			}
+			continue
+		}
+		return a
+	}
+	return ""
 }
 
 // evaluateExpectations checks the recipe's expectations against observations.
@@ -356,6 +389,9 @@ func (c *Ctx) evaluateOne(e recipe.Expectation, o *Observation) ExpectationResul
 				continue
 			}
 			if e.Match != "" && !strings.Contains(strings.Join(a.Argv, " "), e.Match) {
+				continue
+			}
+			if slices.Contains(e.ExceptTools, a.Tool) {
 				continue
 			}
 			r.Count++
@@ -565,7 +601,7 @@ func (c *Ctx) dynamicChecks(o *Observation) []model.Check {
 	fn := model.Check{ID: "stability.functional", Area: "stability", Subject: o.Subject, Required: true,
 		Title: "Functional test failures", Conditions: cond, RawOutputs: []string{o.RawDir + "/functional.jsonl"}}
 	req := map[string]bool{}
-	for _, r := range c.Recipe.Dynamic.Functional {
+	for _, r := range c.Recipe.Dynamic.FunctionalRequired(c.Recipe.Target.Platform) {
 		req[r] = true
 	}
 	passed, failed := 0, 0

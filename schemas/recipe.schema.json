@@ -109,6 +109,13 @@
         },
         "trademark": {
           "type": "string"
+        },
+        "vendored": {
+          "type": "array",
+          "description": "Directories of the upstream source holding third-party code compiled into the build. Their licence files are copied into THIRD_PARTY_NOTICES.md.",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -195,6 +202,16 @@
             "type": "string"
           }
         },
+        "functional_platforms": {
+          "type": "object",
+          "description": "Limits required functional checks to the targets where the feature exists: check name -> platforms.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
         "phases": {
           "type": "array",
           "items": {
@@ -263,6 +280,13 @@
               },
               "match": {
                 "type": "string"
+              },
+              "except_tools": {
+                "type": "array",
+                "description": "Attempts by these tools are not counted (for example ssh in phases that test SSH remote attach to the host the scenario names).",
+                "items": {
+                  "type": "string"
+                }
               },
               "step": {
                 "type": "string"

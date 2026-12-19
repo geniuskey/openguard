@@ -188,7 +188,7 @@ func (c *Ctx) observeContainer(env Environment, subject, payload, out string, id
 		"network":     "none (no interface except loopback)",
 		"egress":      "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
 		"tracing":     "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
-		"user":        "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp",
+		"user":        "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp (noexec) and /og/remote (loopback SSH remotes)",
 		"limits":      "1 GiB memory, 2 CPUs, 256 processes",
 		"idle":        strconv.Itoa(idle) + "s with no input after startup",
 		"test_data":   "fresh empty HOME; no real accounts, credentials, user files or networks attached",
@@ -196,13 +196,15 @@ func (c *Ctx) observeContainer(env Environment, subject, payload, out string, id
 	spec := sandbox.Spec{Name: "og-observe-" + env.ID + "-" + subject, Image: img, Platform: t.DockerPlatform(),
 		Command: []string{"/bin/bash", "/og/scenario.sh"},
 		Env: map[string]string{"OG_IDLE_SECONDS": strconv.Itoa(idle), "OG_OUT": "/og/out", "OG_STRACE": "1",
-			"OG_BIN": "/og/bin/" + filepath.Base(t.Artifact), "OG_OBSERVE": "/opt/og/og-observe", "OG_SHIMS": "/opt/og/shims"},
+			"OG_BIN": "/og/bin/" + filepath.Base(t.Artifact), "OG_OBSERVE": "/opt/og/og-observe", "OG_SHIMS": "/opt/og/shims",
+			"OG_LOOPBACK_ROOT": "/og/remote"},
 		Mounts: []sandbox.Mount{
 			{Source: payload, Target: "/og/bin", ReadOnly: true},
 			{Source: filepath.Join(c.Recipe.Dir, t.Dynamic), Target: "/og/scenario.sh", ReadOnly: true},
 			{Source: out, Target: "/og/out"},
 		},
-		Memory: "1g", CPUs: "2", PIDs: 256, TmpfsSize: "512m",
+		// /tmp is noexec; loopback remotes (og-observe) install programs and run them
+		Memory: "1g", CPUs: "2", PIDs: 256, TmpfsSize: "512m", ExecTmpfs: "/og/remote",
 		Timeout: time.Duration(idle+300) * time.Second}
 	if subject == "original" && t.OriginalMember == "" {
 		spec.Env["OG_BIN"] = "/og/bin/" + filepath.Base(t.Artifact)

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -75,6 +76,9 @@ type License struct {
 	Files          []string `yaml:"files" json:"files"`                   // upstream files shipped with a build
 	Redistribution string   `yaml:"redistribution" json:"redistribution"` // human statement; empty = not reviewed
 	Trademark      string   `yaml:"trademark" json:"trademark"`
+	// Vendored lists directories of the upstream source that hold third-party
+	// code compiled into the build; their licence files go into the notices.
+	Vendored []string `yaml:"vendored" json:"vendored,omitempty"`
 }
 
 type Distribution struct {
@@ -250,6 +254,21 @@ type Dynamic struct {
 	Phases       []Phase       `yaml:"phases" json:"phases"`
 	Expectations []Expectation `yaml:"expectations" json:"expectations"`
 	Functional   []string      `yaml:"functional_required" json:"functional_required"`
+	// FunctionalPlatforms limits some required functional checks to the
+	// targets where the feature exists (check name -> platforms).
+	FunctionalPlatforms map[string][]string `yaml:"functional_platforms" json:"functional_platforms,omitempty"`
+}
+
+// FunctionalRequired lists the functional checks required on a platform.
+func (d Dynamic) FunctionalRequired(platform string) []string {
+	var out []string
+	for _, f := range d.Functional {
+		if ps, ok := d.FunctionalPlatforms[f]; ok && !slices.Contains(ps, platform) {
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
 }
 
 type Phase struct {
@@ -260,15 +279,18 @@ type Phase struct {
 
 // Expectation is a rule over the observed egress attempts.
 type Expectation struct {
-	ID       string   `yaml:"id" json:"id"`
-	Subject  string   `yaml:"subject" json:"subject"` // original | hardened
-	Origin   string   `yaml:"origin" json:"origin"`   // self | workload | any
-	Phases   []string `yaml:"phases" json:"phases"`
-	Rule     string   `yaml:"rule" json:"rule"`                   // no_attempts | attempts | output_contains
-	Match    string   `yaml:"match" json:"match"`                 // substring of the argv; empty = any
-	Step     string   `yaml:"step" json:"step,omitempty"`         // output_contains: scenario step name
-	Contains string   `yaml:"contains" json:"contains,omitempty"` // output_contains: expected text
-	Describe string   `yaml:"describe" json:"describe"`
+	ID      string   `yaml:"id" json:"id"`
+	Subject string   `yaml:"subject" json:"subject"` // original | hardened
+	Origin  string   `yaml:"origin" json:"origin"`   // self | workload | any
+	Phases  []string `yaml:"phases" json:"phases"`
+	Rule    string   `yaml:"rule" json:"rule"`   // no_attempts | attempts | output_contains
+	Match   string   `yaml:"match" json:"match"` // substring of the argv; empty = any
+	// ExceptTools leaves out attempts by these tools, for phases where one
+	// (ssh to the host the user named) is the feature under test.
+	ExceptTools []string `yaml:"except_tools" json:"except_tools,omitempty"`
+	Step        string   `yaml:"step" json:"step,omitempty"`         // output_contains: scenario step name
+	Contains    string   `yaml:"contains" json:"contains,omitempty"` // output_contains: expected text
+	Describe    string   `yaml:"describe" json:"describe"`
 	// Platforms limits the expectation to some targets (empty = all).
 	Platforms []string `yaml:"platforms" json:"platforms,omitempty"`
 }

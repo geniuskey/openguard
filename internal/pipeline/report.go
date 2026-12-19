@@ -206,9 +206,17 @@ func (c *Ctx) policyItems(prof recipe.Profile, hr HardenRecord, vr VerifyRecord)
 		}
 		// dynamic: expectations
 		notes := []string{}
-		if len(it.Verify) > 0 {
+		verify := []string{}
+		for _, v := range it.Verify {
+			// an expectation written for other targets does not apply here
+			if def, ok := c.expectationDef(v); ok && !def.AppliesTo(c.Recipe.Target.Platform) {
+				continue
+			}
+			verify = append(verify, v)
+		}
+		if len(verify) > 0 {
 			pi.DynamicCheck = "verified"
-			for _, v := range it.Verify {
+			for _, v := range verify {
 				e, ok := exp[v]
 				switch {
 				case !ok || e.Status == "not_verified":
@@ -655,4 +663,14 @@ func isolationSummary(doc *ReportDoc) string {
 		return "no dynamic environment ran"
 	}
 	return strings.Join(parts, "; ")
+}
+
+// expectationDef finds an expectation of the recipe by id.
+func (c *Ctx) expectationDef(id string) (recipe.Expectation, bool) {
+	for _, e := range c.Recipe.Dynamic.Expectations {
+		if e.ID == id {
+			return e, true
+		}
+	}
+	return recipe.Expectation{}, false
 }

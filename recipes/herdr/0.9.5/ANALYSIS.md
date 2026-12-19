@@ -134,6 +134,31 @@ manifest check writes it) and the pane shell's `.bash_history`.
   - The pane shell did not keep the `PATH` the scenario set: `curl.exe`
     resolved to `System32`. The workload probe therefore names the recording
     shim by its full path.
+- Remote attach (`herdr --remote`), read in the code and run against
+  og-observe loopback remotes (local run on linux/aarch64, 2026-12-19):
+  - Before installing anything, the client asks on the terminal
+    (`Install … to "$HOME/.local/bin/herdr"? [Y/n]`, `src/remote/attach.rs:2615`);
+    without a terminal it refuses (`:2620`).
+  - A Linux host of the client's own platform is seeded from the client
+    binary over `ssh … tee` (`:908`, `:1885`); no download. The rebuilt
+    client did this, the remote server started, a workspace created on the
+    remote showed up in the local client, and a command typed into the local
+    client ran in the remote pane shell.
+  - For a host of another platform the upstream client fetches
+    `https://herdr.dev/latest.json` (`:2517`); the rebuilt client stops with
+    "downloading the linux-x86_64 release binary is disabled … set
+    HERDR_REMOTE_BINARY …" and makes no request. With `HERDR_REMOTE_BINARY`
+    it installs the named file instead (`:1822`).
+  - A Windows host always gets a package, never the client binary
+    (`local_binary_can_seed_remote`, `:1903`; `prepare_windows_remote_herdr`,
+    `:1415`): upstream downloads `herdr-windows-x86_64.zip`, then runs the
+    embedded `distribution/install.ps1` with `-LocalPackagePath`, which
+    makes no request in that mode (`install.ps1:755`, `:831`). The Windows
+    bundle therefore ships the same zip for `HERDR_REMOTE_BINARY`.
+  - An upstream herdr installed on the remote makes its own background
+    requests there: the seeded upstream server fetched `latest.json` and the
+    agent-detection index as soon as it started. A remote installed from the
+    rebuilt build made none.
 
 ## Not verified for this recipe
 
@@ -144,8 +169,14 @@ manifest check writes it) and the pane shell's `.bash_history`.
 - The interactive TUI client. The scenario drives the headless server and the
   CLI API, and the client and server share the same `App` start-up code
   (`src/app/mod.rs:585`), but no interactive session was exercised.
-- Remote attach (`--remote`). No SSH target is available in the sandbox. The
-  OG-OFF-04 patch is verified statically only.
+- Remote attach (`--remote`) to a real SSH server. The scenario uses
+  og-observe's loopback remotes instead (docs/architecture.md): herdr's own
+  ssh/scp command lines run against a second home directory on the same
+  machine. This exercises herdr's install, server start, bridge and input
+  path, but not SSH itself (authentication, host keys, the SSH protocol,
+  `ControlMaster` sharing). A host of another platform is only reported by
+  `uname`; on Linux the binary installed with `HERDR_REMOTE_BINARY` is the
+  client's own, and on Windows no Linux host is attached.
 - Timers longer than the idle window (the 30-minute re-check). The patch
   removes the start-up and periodic paths together because both are gated by
   the same `background_updates` policy flag.

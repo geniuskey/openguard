@@ -7,6 +7,9 @@
 //     on Linux, a copy named curl.exe and so on on Windows), it records who
 //     tried to start the tool, with which arguments and in which scenario
 //     phase, and then refuses: the real tool never runs.
+//   - Installed as ssh or scp, it does the same, except for hosts named
+//     *.og-loopback: those are answered by a loopback remote inside the
+//     sandbox (see loopback.go), so remote features can be tested offline.
 //   - Installed as git, it records every call, refuses the subcommands that
 //     use the network and runs the real git for local ones (status,
 //     rev-parse, worktree, ...).
@@ -52,6 +55,18 @@ func main() {
 	switch {
 	case name == "git":
 		os.Exit(gitShim(os.Args[1:]))
+	case name == "ssh":
+		if dest, command, ok := parseSSH(os.Args[1:]); ok {
+			if label, ok := loopbackHost(dest); ok {
+				os.Exit(sshLoopback(label, os.Args[1:], command))
+			}
+		}
+		os.Exit(refuse(name, os.Args[1:]))
+	case name == "scp":
+		if code, ok := scpLoopback(os.Args[1:]); ok {
+			os.Exit(code)
+		}
+		os.Exit(refuse(name, os.Args[1:]))
 	default:
 		if _, ok := refusedTools[name]; ok {
 			os.Exit(refuse(name, os.Args[1:]))
