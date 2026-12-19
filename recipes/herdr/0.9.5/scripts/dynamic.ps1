@@ -1,0 +1,127 @@
+# OpenGuard dynamic scenario for herdr 0.9.5 on Windows.
+#
+# Runs on a disposable Windows VM whose outbound traffic is blocked by
+# Windows Firewall (sandbox/windows/isolate.ps1, checked by the engine).
+# Same phases as scripts/dynamic.sh. Egress shims (og-observe copies named
+# curl.exe, git.exe, ssh.exe, ...) sit next to herdr.exe and first on PATH;
+# process creation, connection attempts and DNS lookups come from the
+# Windows event logs, exported to windows-events.jsonl at the end.
+# The script never stops early: a failing step is recorded and the scenario
+# continues.
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Continue"
+$OUT = $env:OG_OUT; $BIN = $env:OG_BIN; $OBS = $env:OG_OBSERVE; $SHIMS = $env:OG_SHIMS; $H = $env:OG_HOME
+$IDLE = if ($env:OG_IDLE_SECONDS) { [int]$env:OG_IDLE_SECONDS } else { 45 }
+foreach ($d in "steps", "snapshots") { New-Item -ItemType Directory -Force (Join-Path $OUT $d) | Out-Null }
+$start = (Get-Date).ToUniversalTime()
+
+# Fresh, empty user directories (no real profile data is visible to herdr).
+foreach ($d in "config", "state", "data", "appdata", "localappdata", "work") { New-Item -ItemType Directory -Force (Join-Path $H $d) | Out-Null }
+$env:HOME = $H; $env:XDG_CONFIG_HOME = "$H\config"; $env:XDG_STATE_HOME = "$H\state"; $env:XDG_DATA_HOME = "$H\data"
+$env:APPDATA = "$H\appdata"; $env:LOCALAPPDATA = "$H\localappdata"
+$env:PATH = "$SHIMS;$env:PATH"
+$env:OG_OUT = $OUT
+Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber | ConvertTo-Json | Set-Content (Join-Path $OUT "os-release.json")
+
+function Phase([string]$n) { & $OBS phase $n | Out-Null }
+function Check([string]$n, [string]$r, [string]$d) { & $OBS check $n $r $d | Out-Null }
+# Step NAME @(ARGS): run a herdr CLI command; arguments are passed as an
+# array so PowerShell never reinterprets "--option" tokens.
+function Step([string]$name, [string[]]$a) { & $OBS step $name -t 60 -- $BIN @a | Out-Null; return ($LASTEXITCODE -eq 0) }
+function StepOut([string]$name) { Get-Content -Raw (Join-Path $OUT "steps\$name.out") -ErrorAction SilentlyContinue }
+function TreePids([int]$root) {
+  $all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId
+  $set = @{ $root = $true }; $changed = $true
+  while ($changed) { $changed = $false; foreach ($p in $all) { if ($set.ContainsKey([int]$p.ParentProcessId) -and -not $set.ContainsKey([int]$p.ProcessId)) { $set[[int]$p.ProcessId] = $true; $changed = $true } } }
+  return $set.Keys
+}
+function Snapshot([string]$tag, [int]$serverPid) {
+  $pids = @(TreePids $serverPid)
+  $listen = @()
+  foreach ($c in Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue) { if ($pids -contains [int]$c.OwningProcess) { $listen += [ordered]@{ proto = "tcp"; address = $c.LocalAddress; port = $c.LocalPort; pid = $c.OwningProcess } } }
+  foreach ($c in Get-NetUDPEndpoint -ErrorAction SilentlyContinue) { if ($pids -contains [int]$c.OwningProcess) { $listen += [ordered]@{ proto = "udp"; address = $c.LocalAddress; port = $c.LocalPort; pid = $c.OwningProcess } } }
+  $pipes = @([System.IO.Directory]::GetFiles("\\.\pipe\") | Where-Object { $_ -match "herdr" })
+  $srv = Get-Process -Id $serverPid -ErrorAction SilentlyContinue
+  $info = [ordered]@{ listeners = $listen; pipes = $pipes; processes = @(Get-CimInstance Win32_Process | Where-Object { $pids -contains [int]$_.ProcessId } | ForEach-Object { [ordered]@{ pid = $_.ProcessId; ppid = $_.ParentProcessId; name = $_.Name; command_line = $_.CommandLine } }) }
+  if ($srv) { $info.server = [ordered]@{ peak_working_set = $srv.PeakWorkingSet64; working_set = $srv.WorkingSet64; threads = $srv.Threads.Count } }
+  $info | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $OUT "snapshots\$tag.json")
+}
+
+# --- startup ----------------------------------------------------------------
+Phase "startup"
+$server = Start-Process -FilePath $BIN -ArgumentList "server" -PassThru -WindowStyle Hidden `
+  -RedirectStandardOutput (Join-Path $OUT "steps\server.out") -RedirectStandardError (Join-Path $OUT "steps\server.err")
+$up = "fail"
+for ($i = 0; $i -lt 60; $i++) {
+  $s = & $BIN status server --json 2>&1 | Out-String
+  if ($LASTEXITCODE -eq 0 -and $s -match '"running"') { $up = "pass"; break }
+  Start-Sleep -Milliseconds 500
+}
+Check "server_starts" $up "headless server reachable over its local named pipe"
+Start-Sleep -Seconds 5
+
+# --- idle -------------------------------------------------------------------
+Phase "idle"
+Start-Sleep -Seconds $IDLE
+Snapshot "idle" $server.Id
+
+# --- functional -------------------------------------------------------------
+Phase "functional"
+if (Step "status" @('status', 'server', '--json')) { Check "status_json" "pass" "herdr status server --json" } else { Check "status_json" "fail" "status command failed" }
+if (Step "ws_create" @('workspace', 'create', '--cwd', "$H\work", '--label', 'og-functional')) { Check "workspace_create" "pass" "workspace created" } else { Check "workspace_create" "fail" "workspace create failed" }
+if ((Step "ws_list" @('workspace', 'list')) -and ((StepOut "ws_list") -match "og-functional")) { Check "workspace_list" "pass" "label visible in list" } else { Check "workspace_list" "fail" "label missing" }
+Step "pane_list" @('pane', 'list') | Out-Null
+$PANE = (& $OBS find-key (Join-Path $OUT "steps\pane_list.out") pane_id 2>$null | Out-String).Trim()
+Set-Content (Join-Path $OUT "steps\pane_id.txt") $PANE
+if ($PANE) {
+  # The pane shell is pwsh or Windows PowerShell; the marker is computed so
+  # the typed command line itself cannot match.
+  Step "pane_run" @('pane', 'run', $PANE, "Write-Output ('OG_FUNCTIONAL_' + (6*7))") | Out-Null
+  if (Step "pane_wait" @('pane', 'wait-output', $PANE, '--match', 'OG_FUNCTIONAL_42', '--timeout', '15000')) { Check "pane_command_output" "pass" "shell in pane ran a command and its output was read back" } else { Check "pane_command_output" "fail" "marker not seen in pane output" }
+  Step "pane_read" @('pane', 'read', $PANE, '--lines', '20') | Out-Null
+  if (Step "pane_split" @('pane', 'split', $PANE, '--direction', 'right')) { Check "pane_split" "pass" "pane split" } else { Check "pane_split" "fail" "pane split failed" }
+  if (Step "tab_create" @('tab', 'create', '--label', 'og-tab')) { Check "tab_create" "pass" "tab created" } else { Check "tab_create" "fail" "tab create failed" }
+} else {
+  Check "pane_command_output" "fail" "no pane id found in pane list output"
+}
+if (Step "config_check" @('config', 'check')) { Check "config_check" "pass" "config check" } else { Check "config_check" "fail" "config check failed" }
+
+# --- workload: traffic from a program run inside a pane ---------------------
+Phase "workload"
+if ($PANE) {
+  Step "workload_probe" @('pane', 'run', $PANE, "curl.exe -s https://workload-probe.openguard.invalid/ ; Write-Output ('OG_WORKLOAD_' + 'DONE')") | Out-Null
+  Step "workload_wait" @('pane', 'wait-output', $PANE, '--match', 'OG_WORKLOAD_DONE', '--timeout', '15000') | Out-Null
+}
+
+# --- explicit network commands ------------------------------------------------
+Phase "cmd-update";    Step "cmd_update" @('update') | Out-Null
+Phase "cmd-manifests"; Step "cmd_manifests" @('server', 'update-agent-manifests') | Out-Null
+Phase "cmd-plugin";    Step "cmd_plugin" @('plugin', 'install', '--yes', 'ogulcancelik/herdr-plugin-examples') | Out-Null
+Phase "cmd-version";   Step "cmd_version" @('--version') | Out-Null
+
+# --- shutdown -----------------------------------------------------------------
+Phase "shutdown"
+Snapshot "final" $server.Id
+Step "server_stop" @('server', 'stop') | Out-Null
+if (-not $server.WaitForExit(10000)) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
+Set-Content (Join-Path $OUT "steps\server.rc") $server.ExitCode
+Phase "done"
+
+# --- files written under the fresh user directories ----------------------------
+Get-ChildItem -Recurse -File -Force $H -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTimeUtc -ge $start } |
+  ForEach-Object { "f {0} {1}" -f $_.Length, $_.FullName } | Sort-Object | Set-Content (Join-Path $OUT "files-changed.txt")
+
+# --- event logs -----------------------------------------------------------------
+Start-Sleep -Seconds 3
+$events = New-Object System.Collections.Generic.List[string]
+function Export($filter, [string]$log) {
+  foreach ($e in Get-WinEvent -FilterHashtable $filter -MaxEvents 500000 -ErrorAction SilentlyContinue) {
+    $x = [xml]$e.ToXml(); $data = [ordered]@{}
+    foreach ($d in $x.Event.EventData.Data) { if ($d.Name) { $data[$d.Name] = $d.'#text' } }
+    $events.Add(([ordered]@{ log = $log; id = $e.Id; time = $e.TimeCreated.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.ffffffZ"); pid = $e.ProcessId; data = $data } | ConvertTo-Json -Compress -Depth 4))
+  }
+}
+Export @{ LogName = "Security"; Id = 4688, 5156, 5157; StartTime = $start.ToLocalTime() } "Security"
+Export @{ LogName = "Microsoft-Windows-DNS-Client/Operational"; Id = 3006; StartTime = $start.ToLocalTime() } "DNS-Client"
+[System.IO.File]::WriteAllLines((Join-Path $OUT "windows-events.jsonl"), $events)
+exit 0

@@ -15,20 +15,38 @@ OpenGuard는 공개 소프트웨어의 **특정 버전**을 정확한 commit과 
 
 OpenGuard는 백신이나 공식 인증이 **아니며**, 어떤 보증도 하지 않습니다. "미탐지(not_detected)"는 기록된 조건에서 검사를 수행했지만 아무것도 찾지 못했다는 뜻일 뿐, 안전하다는 뜻이 아닙니다.
 
-**현재 상태: v0.1 (MVP).** 레퍼런스 레시피 1개: [Herdr 0.9.5, Offline 프로파일, linux/aarch64](recipes/herdr/0.9.5/)
+**현재 상태: v0.2 진행 중.** 레퍼런스 레시피 1개: [Herdr 0.9.5, Offline 프로파일](recipes/herdr/0.9.5/). 대상 플랫폼은 linux/x86_64, linux/aarch64, windows/x86_64입니다.
+
+| 대상 | 실행 확인 환경 |
+|---|---|
+| linux/x86_64 | Ubuntu 22.04, RHEL 8.10(UBI 8.10), Debian 12 컨테이너 + Rocky Linux 8.10 VM(RHEL 8 커널 계열) |
+| linux/aarch64 | Ubuntu 22.04, RHEL 8.10(UBI 8.10), Debian 12 컨테이너 |
+| windows/x86_64 | 아웃바운드가 차단된 일회용 Windows Server 2022 VM |
+
+컨테이너는 호스트 커널을 쓰므로 배포판의 사용자 공간(라이브러리, 셸, git)만 확인합니다. RHEL 8 커널은 x86_64에서 Rocky Linux 8.10 VM으로 확인합니다.
 
 ## 빠른 시작
 
 필요 환경: Docker(macOS/Windows는 Docker Desktop, Linux는 Docker Engine), Go 1.23 이상, git, 디스크 약 5 GB
 
 ```sh
-go build -o bin/openguard ./cmd/openguard
+go build -o bin/ ./cmd/...                               # openguard, og-observe
 ./bin/openguard doctor                                   # 격리 환경 확인
 ./bin/openguard validate recipes/herdr/0.9.5
-./bin/openguard run recipes/herdr/0.9.5 --profile offline
+./bin/openguard run recipes/herdr/0.9.5 --target linux/aarch64 --profile offline
 ./bin/openguard catalog add work/runs/herdr-0.9.5-offline-linux-aarch64/<run-id>
 ./bin/openguard catalog build && open site/index.html
 ```
+
+로컬에서는 Docker 호스트와 같은 아키텍처의 대상을 실행하세요. 나머지 대상은 GitHub Actions의 **Pipeline** 워크플로가 일회용 러너에서 빌드·검증하고, 보고서와 번들을 워크플로 artifact로 올립니다. Windows 대상은 일회용 VM에서만 실행됩니다.
+
+upstream에 새 stable 버전이 나오면 **Upstream monitor** 워크플로가 이슈를 엽니다. 그러면 검토를 마친 레시피에서 다음 버전을 시작합니다.
+
+```sh
+./bin/openguard recipe port recipes/herdr/0.9.5 0.9.6    # recipes/herdr/0.9.6 과 PORT.md 생성
+```
+
+fork는 하지 않습니다. 버전마다 레시피 디렉터리를 따로 두고, 검토가 끝난 디렉터리는 다시 고치지 않습니다.
 
 ## 산출물
 
@@ -41,7 +59,7 @@ go build -o bin/openguard ./cmd/openguard
 
 ## 원칙
 
-- 신뢰할 수 없는 코드는 호스트에서 실행하지 않습니다. 모든 실행은 네트워크 차단, 모든 capability 제거, 읽기 전용 루트, 자원 제한이 걸린 일회용 컨테이너에서 이뤄집니다.
+- 신뢰할 수 없는 코드는 작업용 PC에서 실행하지 않습니다. Linux에서는 네트워크 차단, 모든 capability 제거, 읽기 전용 루트, 자원 제한이 걸린 일회용 컨테이너나 네트워크 장치 없는 VM에서 실행합니다. Windows에서는 방화벽으로 아웃바운드를 막은 일회용 CI VM에서만 실행하며, 엔진이 실행 전에 차단 상태를 직접 확인합니다.
 - 외부 분석 서비스에 아무것도 업로드하지 않습니다. OpenGuard 자체에는 텔레메트리가 없습니다.
 - 검사하지 못한 항목은 `not_verified`, 실패한 항목은 `failed`로 표시하며, 이런 항목이 남아 있으면 배포 게이트는 `hold` 상태로 유지됩니다.
 - 엔진은 배포를 승인하지 않습니다. 공개 배포에는 사람의 검토와 라이선스·상표 확인이 필요합니다.

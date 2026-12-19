@@ -9,11 +9,10 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/geniuskey/openguard/internal/fsutil"
 	"github.com/geniuskey/openguard/internal/model"
-	"github.com/geniuskey/openguard/internal/sandbox"
+	"github.com/geniuskey/openguard/internal/recipe"
 )
 
 // Attempt is one recorded attempt to start a network-capable program.
@@ -47,6 +46,15 @@ type SocketEvent struct {
 	Result  string `json:"result"`
 }
 
+// DNSQuery is a name lookup seen in the Windows DNS client log.
+type DNSQuery struct {
+	Time string `json:"time"`
+	PID  int    `json:"pid"`
+	Exe  string `json:"exe"`
+	Name string `json:"name"`
+	Self bool   `json:"self"`
+}
+
 type Functional struct {
 	Check  string `json:"check"`
 	Result string `json:"result"`
@@ -63,17 +71,20 @@ type Step struct {
 }
 
 type ExpectationResult struct {
-	ID       string           `json:"id"`
-	Subject  string           `json:"subject"`
-	Describe string           `json:"describe"`
-	Status   string           `json:"status"` // held | violated | not_verified
-	Count    int              `json:"matching_attempts"`
-	Evidence []model.Evidence `json:"evidence,omitempty"`
+	ID          string           `json:"id"`
+	Subject     string           `json:"subject"`
+	Environment string           `json:"environment"`
+	Describe    string           `json:"describe"`
+	Status      string           `json:"status"` // held | violated | not_verified
+	Count       int              `json:"matching_attempts"`
+	Evidence    []model.Evidence `json:"evidence,omitempty"`
 }
 
 // Observation is the parsed outcome of one dynamic scenario run.
 type Observation struct {
 	Subject       string              `json:"subject"`
+	Environment   string              `json:"environment"`
+	EnvKind       string              `json:"environment_kind"`
 	BinarySHA256  string              `json:"binary_sha256"`
 	Image         string              `json:"image"`
 	Conditions    map[string]string   `json:"conditions"`
@@ -85,92 +96,11 @@ type Observation struct {
 	Spawned       map[string]int      `json:"spawned_executables"`
 	Functional    []Functional        `json:"functional"`
 	Steps         []Step              `json:"steps"`
+	DNSQueries    []DNSQuery          `json:"dns_queries,omitempty"`
 	FilesChanged  []string            `json:"files_changed"`
 	Resources     map[string]string   `json:"resources"`
 	RawDir        string              `json:"raw_dir"`
 	Error         string              `json:"error,omitempty"`
-}
-
-// observerImage builds (or reuses) the observer image.
-func (c *Ctx) observerImage(stage string) (string, error) {
-	dir := filepath.Join(c.RepoRoot, "sandbox", "observer")
-	digest, _, err := fsutil.TreeDigest(dir)
-	if err != nil {
-		return "", err
-	}
-	tag := "openguard/observer:" + digest[:12]
-	if _, err := sandbox.Docker(c.Context, "image", "inspect", tag); err != nil {
-		lf, _ := sandbox.OpenLog(c.Run.Path("stages", stage, "logs", "observer-image.log"))
-		defer lf.Close()
-		if _, err := sandbox.BuildImage(c.Context, tag, filepath.Join(dir, "Dockerfile"), dir, lf); err != nil {
-			return "", err
-		}
-	}
-	id, _ := sandbox.Docker(c.Context, "image", "inspect", "--format", "{{.Id}}", tag)
-	c.Run.Manifest.Images["observer"] = tag + "@" + strings.TrimSpace(id)
-	c.Run.Manifest.Inputs["observer.dockerfile_tree"] = digest
-	return tag, nil
-}
-
-// runDynamic executes the recipe's scenario against one binary.
-func (c *Ctx) runDynamic(stage, subject, binary string) (*Observation, error) {
-	obs := &Observation{Subject: subject, Spawned: map[string]int{}, Resources: map[string]string{}}
-	if c.Recipe.Dynamic.Script == "" {
-		return obs, fmt.Errorf("recipe has no dynamic scenario")
-	}
-	img, err := c.observerImage(stage)
-	if err != nil {
-		return obs, fmt.Errorf("observer image: %w", err)
-	}
-	obs.Image = c.Run.Manifest.Images["observer"]
-	obs.BinarySHA256, _, _ = fsutil.SHA256File(binary)
-	out := c.Run.Path("stages", stage, "dynamic", subject)
-	_ = os.RemoveAll(out)
-	_ = os.MkdirAll(out, 0o777)
-	_ = os.Chmod(out, 0o777)
-	obs.RawDir = c.Run.Rel(out)
-	// Inputs are stored read-only and non-executable on the host; give the
-	// container its own executable copy (the host never runs it).
-	exe := c.Run.Path("stages", stage, "dynamic", subject+"-bin", filepath.Base(c.Recipe.Target.Artifact))
-	_ = os.RemoveAll(filepath.Dir(exe))
-	if err := fsutil.CopyFile(binary, exe, 0o555); err != nil {
-		return obs, err
-	}
-	binary = exe
-	idle := c.IdleSeconds
-	if idle == 0 {
-		idle = c.Recipe.Dynamic.IdleSeconds
-	}
-	if idle == 0 {
-		idle = 45
-	}
-	script := filepath.Join(c.Recipe.Dir, c.Recipe.Dynamic.Script)
-	spec := sandbox.Spec{Name: "og-dynamic-" + subject, Image: img,
-		Command: []string{"/og/scenario.sh"},
-		Env:     map[string]string{"OG_IDLE_SECONDS": strconv.Itoa(idle), "OG_OUT": "/og/out"},
-		Mounts: []sandbox.Mount{
-			{Source: binary, Target: "/og/bin/" + filepath.Base(c.Recipe.Target.Artifact), ReadOnly: true},
-			{Source: script, Target: "/og/scenario.sh", ReadOnly: true},
-			{Source: out, Target: "/og/out"},
-		},
-		Memory: "1g", CPUs: "2", PIDs: 256, TmpfsSize: "512m",
-		Timeout: time.Duration(idle+300) * time.Second}
-	obs.Conditions = map[string]string{
-		"network":   "none (no interface except loopback)",
-		"egress":    "curl/wget/ssh/scp/sftp/nc/telnet replaced by recording shims; git network subcommands refused, local ones forwarded",
-		"tracing":   "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
-		"user":      "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp",
-		"limits":    "1 GiB memory, 2 CPUs, 256 processes",
-		"idle":      strconv.Itoa(idle) + "s with no input after startup",
-		"test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
-	}
-	runErr := c.container(stage, spec, c.Run.Path("stages", stage, "logs", "dynamic-"+subject+".log"))
-	if runErr != nil {
-		obs.Error = runErr.Error()
-	}
-	c.parseObservation(obs, out)
-	_ = fsutil.WriteJSON(filepath.Join(out, "observation.json"), obs)
-	return obs, runErr
 }
 
 var (
@@ -182,10 +112,6 @@ var (
 )
 
 func (c *Ctx) parseObservation(obs *Observation, out string) {
-	self := map[string]bool{}
-	for _, s := range c.Recipe.Dynamic.SelfBinaries {
-		self[s] = true
-	}
 	trigger := map[string]string{}
 	for _, p := range c.Recipe.Dynamic.Phases {
 		trigger[p.ID] = p.Trigger
@@ -194,7 +120,7 @@ func (c *Ctx) parseObservation(obs *Observation, out string) {
 		a.Origin = "workload"
 		if len(a.Ancestry) > 0 {
 			a.Parent = a.Ancestry[0].Exe
-			if self[a.Ancestry[0].Exe] {
+			if c.isSelf(a.Ancestry[0].Exe) {
 				a.Origin = "self"
 			}
 		}
@@ -242,7 +168,7 @@ func (c *Ctx) parseObservation(obs *Observation, out string) {
 			if fm := reFamily.FindStringSubmatch(args); fm != nil {
 				fam = fm[1]
 			}
-			ev := SocketEvent{Log: filepath.Base(lp), PID: pid, Exe: pidExe[pid], Time: m[2], Call: call, Family: fam, Result: res}
+			ev := SocketEvent{Log: "strace/" + filepath.Base(lp), PID: pid, Exe: pidExe[pid], Time: m[2], Call: call, Family: fam, Result: res}
 			switch fam {
 			case "AF_INET", "AF_INET6":
 				if im := reInet.FindStringSubmatch(args); im != nil {
@@ -293,9 +219,20 @@ func (c *Ctx) parseObservation(obs *Observation, out string) {
 	if data, err := os.ReadFile(filepath.Join(out, "snapshots", "idle.server-status.txt")); err == nil {
 		for _, l := range strings.Split(string(data), "\n") {
 			if k, v, ok := strings.Cut(l, ":"); ok {
-				obs.Resources[strings.TrimSpace(k)] = strings.TrimSpace(v)
+				v = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "kB"))
+				switch strings.TrimSpace(k) {
+				case "VmHWM":
+					obs.Resources["peak_memory_kb"] = v
+				case "VmRSS":
+					obs.Resources["memory_kb"] = v
+				case "Threads":
+					obs.Resources["threads"] = v
+				}
 			}
 		}
+	}
+	if fsutil.Exists(filepath.Join(out, "windows-events.jsonl")) {
+		c.parseWindowsObservation(obs, out)
 	}
 }
 
@@ -319,15 +256,39 @@ func destination(a Attempt) string {
 }
 
 // evaluateExpectations checks the recipe's expectations against observations.
-func (c *Ctx) evaluateExpectations(obs map[string]*Observation) []ExpectationResult {
+// Each expectation is checked in every environment where its subject was
+// observed (the original only in the primary one).
+func (c *Ctx) evaluateExpectations(all []*Observation, primary string) []ExpectationResult {
 	var res []ExpectationResult
 	for _, e := range c.Recipe.Dynamic.Expectations {
-		r := ExpectationResult{ID: e.ID, Subject: e.Subject, Describe: e.Describe}
-		o := obs[e.Subject]
-		if o == nil || (o.Error != "" && len(o.Phases) == 0) {
-			r.Status = "not_verified"
-			res = append(res, r)
+		if !e.AppliesTo(c.Recipe.Target.Platform) {
 			continue
+		}
+		var targets []*Observation
+		for _, o := range all {
+			if o.Subject == e.Subject {
+				targets = append(targets, o)
+			}
+		}
+		if len(targets) == 0 {
+			res = append(res, ExpectationResult{ID: e.ID, Subject: e.Subject, Environment: primary, Describe: e.Describe, Status: "not_verified",
+				Evidence: []model.Evidence{{Kind: "note", Note: "no observation of the " + e.Subject}}})
+			continue
+		}
+		for _, o := range targets {
+			res = append(res, c.evaluateOne(e, o))
+		}
+	}
+	return res
+}
+
+func (c *Ctx) evaluateOne(e recipe.Expectation, o *Observation) ExpectationResult {
+	{
+		r := ExpectationResult{ID: e.ID, Subject: e.Subject, Environment: o.Environment, Describe: e.Describe}
+		if o.Error != "" && len(o.Phases) == 0 {
+			r.Status = "not_verified"
+			r.Evidence = []model.Evidence{{Kind: "note", Note: "scenario did not run: " + clip(o.Error, 200)}}
+			return r
 		}
 		if e.Rule == "output_contains" {
 			dir := c.Run.Path(filepath.FromSlash(o.RawDir), "steps")
@@ -353,8 +314,7 @@ func (c *Ctx) evaluateExpectations(obs map[string]*Observation) []ExpectationRes
 				r.Status = "violated"
 				r.Evidence = []model.Evidence{{Kind: "log", Path: o.RawDir + "/steps/" + e.Step + ".out|.err", Note: "expected text not found; got: " + clip(strings.TrimSpace(text), 200)}}
 			}
-			res = append(res, r)
-			continue
+			return r
 		}
 		phases := map[string]bool{}
 		for _, p := range e.Phases {
@@ -387,10 +347,16 @@ func (c *Ctx) evaluateExpectations(obs map[string]*Observation) []ExpectationRes
 		}
 		// direct IP sockets by the program itself also count as attempts
 		if e.Origin == "self" || e.Origin == "any" {
-			for _, s := range o.InetSockets {
-				if c.isSelfExe(s.Exe) {
+			for _, q := range o.DNSQueries {
+				if q.Self && (len(phases) == 0 || phases[phaseAt(o, q.Time)]) {
 					r.Count++
-					r.Evidence = append(r.Evidence, model.Evidence{Kind: "event", Path: o.RawDir + "/strace/" + s.Log, Ref: s.Time,
+					r.Evidence = append(r.Evidence, model.Evidence{Kind: "event", Path: o.RawDir + "/windows-events.jsonl", Ref: q.Time, Note: "DNS query " + q.Name})
+				}
+			}
+			for _, s := range o.InetSockets {
+				if c.isSelfExe(s.Exe) && !isLoopback(s.Address) && (len(phases) == 0 || phases[phaseAt(o, s.Time)]) {
+					r.Count++
+					r.Evidence = append(r.Evidence, model.Evidence{Kind: "event", Path: o.RawDir + "/" + s.Log, Ref: s.Time,
 						Note: fmt.Sprintf("%s %s %s = %s", s.Call, s.Family, s.Address, s.Result)})
 				}
 			}
@@ -405,18 +371,37 @@ func (c *Ctx) evaluateExpectations(obs map[string]*Observation) []ExpectationRes
 		default:
 			r.Status = "violated"
 		}
-		res = append(res, r)
+		return r
 	}
-	return res
 }
 
-func (c *Ctx) isSelfExe(exe string) bool {
-	for _, s := range c.Recipe.Dynamic.SelfBinaries {
-		if s == exe {
-			return true
+func (c *Ctx) isSelfExe(exe string) bool { return c.isSelf(exe) }
+
+// phaseAt returns the scenario phase that was current at time t. t is a
+// UTC timestamp (2006-01-02T15:04:05.000000Z) or, from strace, a time of
+// day (15:04:05.000000), compared with the time-of-day part of the phases.
+func phaseAt(o *Observation, t string) string {
+	cur := ""
+	for _, p := range o.Phases {
+		pt := p["time"]
+		if len(t) < 20 && len(pt) > 11 {
+			pt = pt[11:]
+		}
+		if pt <= t {
+			cur = p["phase"]
 		}
 	}
-	return false
+	return cur
+}
+
+// isLoopback reports whether a socket address (host:port) is local.
+func isLoopback(addr string) bool {
+	h := addr
+	if i := strings.LastIndex(addr, ":"); i >= 0 {
+		h = addr[:i]
+	}
+	h = strings.Trim(h, "[]")
+	return h == "127.0.0.1" || h == "::1" || strings.HasPrefix(h, "127.") || h == "localhost"
 }
 
 // dynamicChecks converts an observation into report checks.
@@ -465,11 +450,18 @@ func (c *Ctx) dynamicChecks(o *Observation) []model.Check {
 			Severity: sev, Category: "network", Basis: "dynamic", Evidence: ev,
 			Recommendation: "Blocked here by the sandbox (attempted, not connected). Decide per policy whether the build should make this call."})
 	}
+	for _, q := range o.DNSQueries {
+		if q.Self {
+			self.Findings = append(self.Findings, model.Finding{ID: "egress.dns." + q.Name, Severity: model.SevMedium, Basis: "dynamic",
+				Title:    "DNS lookup of " + q.Name + " by the program itself",
+				Evidence: []model.Evidence{{Kind: "event", Path: o.RawDir + "/windows-events.jsonl", Ref: q.Time}}})
+		}
+	}
 	for _, s := range o.InetSockets {
-		if c.isSelfExe(s.Exe) {
+		if c.isSelfExe(s.Exe) && !isLoopback(s.Address) {
 			self.Findings = append(self.Findings, model.Finding{ID: "egress.socket." + s.Address, Severity: model.SevMedium, Basis: "dynamic",
 				Title:    fmt.Sprintf("direct %s %s to %s = %s", s.Family, s.Call, s.Address, s.Result),
-				Evidence: []model.Evidence{{Kind: "event", Path: o.RawDir + "/strace/" + s.Log, Ref: s.Time}}})
+				Evidence: []model.Evidence{{Kind: "event", Path: o.RawDir + "/" + s.Log, Ref: s.Time}}})
 		}
 	}
 	if len(self.Findings) > 0 {
@@ -480,7 +472,7 @@ func (c *Ctx) dynamicChecks(o *Observation) []model.Check {
 	}
 	self.Severity = maxSeverity(self.Findings)
 	self.Limits = []string{
-		"Attempts are recorded where the program starts a network tool and where it opens IP sockets itself (strace). The sandbox has no network, so attempts fail: 'attempted' never means 'connected'.",
+		"Attempts are recorded where the program starts a network tool (shims) and where it opens IP sockets itself (strace on Linux, Windows Filtering Platform audit events on Windows). Outbound traffic is blocked, so attempts fail: 'attempted' never means 'connected'.",
 		"Request contents beyond the command line (TLS payloads, headers set by the tool) were not observed.",
 		"Only the scripted phases ran; code paths behind other inputs, timers longer than the idle window, or the interactive TUI client were not exercised.",
 	}
@@ -511,7 +503,7 @@ func (c *Ctx) dynamicChecks(o *Observation) []model.Check {
 		Conditions: cond, RawOutputs: raw}
 	var ev []model.Evidence
 	for _, u := range o.UnixListeners {
-		ev = append(ev, model.Evidence{Kind: "event", Path: o.RawDir + "/strace/" + u.Log, Ref: u.Time, Note: "unix " + u.Address})
+		ev = append(ev, model.Evidence{Kind: "event", Path: o.RawDir + "/" + u.Log, Ref: u.Time, Note: u.Family + " " + u.Address})
 	}
 	for _, l := range o.IPListeners {
 		ev = append(ev, model.Evidence{Kind: "event", Note: l})
@@ -521,7 +513,7 @@ func (c *Ctx) dynamicChecks(o *Observation) []model.Check {
 		ls.Findings = []model.Finding{{ID: "listen.ip", Title: fmt.Sprintf("%d IP listener(s)", len(o.IPListeners)), Severity: model.SevMedium, Basis: "dynamic", Evidence: ev}}
 	} else {
 		ls.Result = model.NotDetected
-		ls.Summary = fmt.Sprintf("no TCP/UDP listener; %d local (unix-domain) socket(s) bound for IPC", len(o.UnixListeners))
+		ls.Summary = fmt.Sprintf("no TCP/UDP listener; %d local IPC endpoint(s) (unix-domain sockets or named pipes)", len(o.UnixListeners))
 		if len(ev) > 0 {
 			ls.Findings = []model.Finding{{ID: "listen.unix", Title: "local IPC sockets (kept)", Severity: model.SevInfo, Basis: "dynamic", Evidence: capEvidence(ev, 10)}}
 		}
@@ -545,7 +537,11 @@ func (c *Ctx) dynamicChecks(o *Observation) []model.Check {
 	if len(fev) > 0 {
 		fc.Findings = []model.Finding{{ID: "files.written", Title: fmt.Sprintf("%d file(s)", len(fev)), Severity: model.SevInfo, Basis: "dynamic", Evidence: capEvidence(fev, 30)}}
 	}
-	fc.Limits = []string{"Only /tmp (which holds HOME) is writable in the sandbox; attempts to write elsewhere fail and are not listed."}
+	if o.EnvKind == "host" {
+		fc.Limits = []string{"Lists files under the fresh HOME/config/state directories given to the program; other locations on the VM were not diffed."}
+	} else {
+		fc.Limits = []string{"Only /tmp (which holds HOME) is writable in the sandbox; attempts to write elsewhere fail and are not listed."}
+	}
 	checks = append(checks, fc)
 
 	// functional
@@ -591,7 +587,7 @@ func (c *Ctx) dynamicChecks(o *Observation) []model.Check {
 	if len(o.Resources) > 0 {
 		checks = append(checks, model.Check{ID: "stability.resources", Area: "stability", Subject: o.Subject,
 			Title: "Server memory/threads after idle", Result: model.NotApplicable, Conditions: cond,
-			Summary: fmt.Sprintf("VmHWM %s, VmRSS %s, threads %s", o.Resources["VmHWM"], o.Resources["VmRSS"], o.Resources["Threads"])})
+			Summary: fmt.Sprintf("peak memory %s kB, memory %s kB, threads %s", o.Resources["peak_memory_kb"], o.Resources["memory_kb"], o.Resources["threads"])})
 	}
 	return checks
 }

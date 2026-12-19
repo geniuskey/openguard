@@ -1,41 +1,35 @@
 #!/bin/bash
-# OpenGuard dynamic scenario for herdr 0.9.5.
+# OpenGuard dynamic scenario for herdr 0.9.5 on Linux.
 #
-# Runs inside the observer container (see sandbox/observer) with
-# --network none. The binary under test is mounted read-only at /og/bin/herdr;
-# results go to /og/out. Every phase name written to /og/out/phase is picked
-# up by the egress shims, so each recorded attempt carries the phase it
-# happened in. The script never exits early: a failing step is recorded and
-# the scenario continues, so one failure cannot hide later observations.
+# Runs in an observer container (--network none) or in a VM with no network
+# device. Needs bash, coreutils, procps and findutils only; the helpers come
+# from og-observe ($OG_OBSERVE), so the same script works on Debian, Ubuntu
+# and RHEL 8 user spaces. The binary under test is $OG_BIN; results go to
+# $OG_OUT. Every phase name is written to $OG_OUT/phase and picked up by the
+# egress shims, so each recorded attempt carries the phase it happened in.
+# The script never exits early: a failing step is recorded and the scenario
+# continues, so one failure cannot hide later observations.
 set -u
 OUT=${OG_OUT:-/og/out}
-BIN=/og/bin/herdr
+BIN=${OG_BIN:-/og/bin/herdr}
+OBS=${OG_OBSERVE:-/opt/og/og-observe}
+SHIMS=${OG_SHIMS:-/opt/og/shims}
 IDLE=${OG_IDLE_SECONDS:-45}
 mkdir -p "$OUT/steps" "$OUT/strace" "$OUT/snapshots"
 export HOME=/tmp/home XDG_RUNTIME_DIR=/tmp/run XDG_CONFIG_HOME=/tmp/home/.config
 export XDG_STATE_HOME=/tmp/home/.local/state XDG_DATA_HOME=/tmp/home/.local/share
-export PATH=/opt/og/shims:/usr/local/bin:/usr/bin:/bin SHELL=/bin/bash TERM=xterm-256color
+export PATH=$SHIMS:/usr/local/bin:/usr/bin:/bin SHELL=/bin/bash TERM=xterm-256color
 export OG_OUT="$OUT"
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR" /tmp/work
 chmod 0700 "$XDG_RUNTIME_DIR"
 touch /tmp/og-start-marker
+cp /etc/os-release "$OUT/os-release" 2>/dev/null
+uname -r > "$OUT/kernel.txt"
 
-now() { date -u +%Y-%m-%dT%H:%M:%S.%NZ; }
-phase() { echo "$1" > "$OUT/phase"; printf '{"phase":"%s","time":"%s"}\n' "$1" "$(now)" >> "$OUT/phases.jsonl"; }
-# step NAME CMD... : run a herdr CLI command under strace, record exit code.
-step() {
-  local name=$1; shift
-  local start; start=$(now)
-  timeout 60 strace -f -tt -qq -s 256 -e trace=execve,connect,bind,listen,sendto,sendmsg \
-    -o "$OUT/strace/$name.log" "$BIN" "$@" > "$OUT/steps/$name.out" 2> "$OUT/steps/$name.err"
-  local rc=$?
-  printf '{"step":"%s","phase":"%s","rc":%d,"start":"%s","end":"%s","argv":%s}\n' \
-    "$name" "$(cat "$OUT/phase")" "$rc" "$start" "$(now)" "$(python3 -I -c 'import json,sys;print(json.dumps(sys.argv[1:]))' "$@")" >> "$OUT/steps.jsonl"
-  return $rc
-}
-check() { # check NAME RESULT(pass|fail) DETAIL
-  printf '{"check":"%s","result":"%s","detail":%s}\n' "$1" "$2" "$(python3 -I -c 'import json,sys;print(json.dumps(sys.argv[1]))' "$3")" >> "$OUT/functional.jsonl"
-}
+phase() { "$OBS" phase "$1"; }
+check() { "$OBS" check "$1" "$2" "$3"; }
+# step NAME ARGS... : run a herdr CLI command (under strace when OG_STRACE=1)
+step() { local name=$1; shift; "$OBS" step "$name" -t 60 -- "$BIN" "$@"; }
 snapshot() { # sockets and processes while the server is up
   local tag=$1
   for f in tcp tcp6 udp udp6 raw raw6 unix; do cat /proc/net/$f > "$OUT/snapshots/$tag.net.$f" 2>/dev/null; done
@@ -44,8 +38,12 @@ snapshot() { # sockets and processes while the server is up
 
 # --- startup: headless server under strace ------------------------------
 phase startup
-strace -f -tt -qq -s 256 -e trace=execve,connect,bind,listen,sendto,sendmsg \
-  -o "$OUT/strace/server.log" "$BIN" server > "$OUT/steps/server.out" 2> "$OUT/steps/server.err" &
+if [ "${OG_STRACE:-0}" = 1 ]; then
+  strace -f -tt -qq -s 256 -e trace=execve,connect,bind,listen,sendto,sendmsg \
+    -o "$OUT/strace/server.log" "$BIN" server > "$OUT/steps/server.out" 2> "$OUT/steps/server.err" &
+else
+  "$BIN" server > "$OUT/steps/server.out" 2> "$OUT/steps/server.err" &
+fi
 SERVER_WRAPPER=$!
 up=fail
 for i in $(seq 1 60); do
@@ -68,17 +66,7 @@ step status status server --json && check status_json pass "herdr status server 
 if step ws_create workspace create --cwd /tmp/work --label og-functional; then check workspace_create pass "workspace created"; else check workspace_create fail "workspace create failed"; fi
 step ws_list workspace list && grep -q og-functional "$OUT/steps/ws_list.out" && check workspace_list pass "label visible in list" || check workspace_list fail "label missing"
 step pane_list pane list
-PANE=$(python3 -I -c '
-import json,sys
-d=json.load(open(sys.argv[1]))
-def walk(o):
-    if isinstance(o,dict):
-        for k,v in o.items():
-            if k=="pane_id" and isinstance(v,str): yield v
-            yield from walk(v)
-    elif isinstance(o,list):
-        for v in o: yield from walk(v)
-ids=list(walk(d)); print(ids[-1] if ids else "")' "$OUT/steps/pane_list.out" 2>/dev/null)
+PANE=$("$OBS" find-key "$OUT/steps/pane_list.out" pane_id 2>/dev/null)
 echo "$PANE" > "$OUT/steps/pane_id.txt"
 if [ -n "$PANE" ]; then
   step pane_run pane run "$PANE" 'echo OG_FUNCTIONAL_$((6*7))'

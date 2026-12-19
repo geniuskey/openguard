@@ -1,0 +1,207 @@
+# Runs the OpenGuard pipeline for a recipe on every target platform.
+#
+# Separation of duties: every job here is an analysis/build worker. They get
+# a read-only token, no secrets, and nothing is published: results are only
+# uploaded as workflow artifacts for people to review. Provenance
+# attestations are signed in a separate job that never runs untrusted code
+# (the attest job below), only when a person starts the run on main and
+# asks for it.
+#
+# Linux targets build and run in containers with --network none on the
+# runner (plus a Rocky Linux 8.10 KVM guest on x86_64). Windows cannot be
+# containerised here, so its build and observation run directly on the
+# disposable windows-2022 VM after sandbox/windows/isolate.ps1 has blocked
+# outbound traffic; the engine verifies that before it runs anything.
+name: Pipeline
+on:
+  workflow_dispatch:
+    inputs:
+      recipe:
+        description: Recipe directory
+        default: recipes/herdr/0.9.5
+      profile:
+        description: Policy profile
+        default: offline
+      attest:
+        description: >-
+          Sign build provenance for the bundles (GitHub artifact attestations;
+          the digests are recorded in the public Sigstore transparency log)
+        type: boolean
+        default: false
+  pull_request:
+    paths: ["recipes/**", "sandbox/**", "internal/pipeline/**", "cmd/**"]
+permissions:
+  contents: read
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  RECIPE: ${{ inputs.recipe || 'recipes/herdr/0.9.5' }}
+  PROFILE: ${{ inputs.profile || 'offline' }}
+  GOFLAGS: -trimpath
+
+jobs:
+  linux:
+    name: linux/${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: x86_64, runner: ubuntu-24.04}
+          - {arch: aarch64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod, cache: false}
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - run: go build -o bin/ ./cmd/...
+      - name: Enable KVM and install QEMU (Rocky Linux VM)
+        if: matrix.arch == 'x86_64'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils
+      - name: Prepared Rocky Linux image (cache)
+        if: matrix.arch == 'x86_64'
+        uses: actions/cache@v4
+        with:
+          path: work/cache/vm
+          key: rocky-8.10-${{ hashFiles('sandbox/vm/*') }}
+      - name: Prepare Rocky Linux 8.10 VM image
+        if: matrix.arch == 'x86_64'
+        run: test -f work/cache/vm/rocky-8.10-vm.qcow2 || sandbox/vm/prepare-rocky.sh work/cache/vm/rocky-8.10-vm.qcow2
+      - name: Run pipeline
+        run: ./bin/openguard run "$RECIPE" --target linux/${{ matrix.arch }} --profile "$PROFILE" --jobs 4
+      - name: Collect results
+        if: always()
+        run: .github/scripts/pack-results.sh results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-linux-${{ matrix.arch }}
+          path: results/
+          retention-days: 30
+
+  windows-prepare:
+    name: windows/x86_64 (prepare on Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod, cache: false}
+      - run: go build -o bin/ ./cmd/...
+      - name: Collect, analyse, harden, fetch dependencies
+        run: ./bin/openguard run "$RECIPE" --target windows/x86_64 --profile "$PROFILE" --stages collect,analyze,harden,fetch
+      - name: Pack run and dependency cache
+        run: |
+          run=$(ls -d work/runs/*/* | head -1)
+          echo "$run" > run-path.txt
+          deps=$(jq -r .cache_dir "$run/stages/fetch/record.json")
+          # symlinks are stored as files: Windows checkouts cannot rely on them
+          tar -chf windows-input.tar run-path.txt "$run" "work/cache/deps/$deps"
+          ls -lh windows-input.tar
+      - uses: actions/upload-artifact@v4
+        with: {name: windows-input, path: windows-input.tar, retention-days: 3, compression-level: 6}
+
+  windows-build:
+    name: windows/x86_64 (build and observe on an isolated VM)
+    needs: windows-prepare
+    runs-on: windows-2022
+    timeout-minutes: 180
+    env:
+      OPENGUARD_EPHEMERAL_HOST: "1"
+      OG_TOOLS: C:\og-tools
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod, cache: false}
+      - run: go build -o bin/ ./cmd/...
+      - uses: actions/download-artifact@v4
+        with: {name: windows-input}
+      - name: Unpack
+        shell: bash
+        run: tar -xf windows-input.tar && rm windows-input.tar && cat run-path.txt
+      - name: Toolchain (before the network is blocked)
+        run: ${{ env.RECIPE }}/scripts/windows-toolchain.ps1
+      - name: Block outbound traffic and enable auditing
+        run: sandbox/windows/isolate.ps1
+      - name: Build (network blocked)
+        shell: bash
+        run: ./bin/openguard stage build --run "$(cat run-path.txt)" --jobs 4
+      - name: Observe original and build (network blocked)
+        if: always()
+        shell: bash
+        run: ./bin/openguard stage observe --run "$(cat run-path.txt)"
+      - name: Stop leftovers and lift the block for the upload
+        if: always()
+        run: |
+          Get-Process herdr, OpenConsole -ErrorAction SilentlyContinue | Stop-Process -Force
+          Set-NetFirewallProfile -All -DefaultOutboundAction Allow
+          Get-NetFirewallRule -Direction Outbound -Action Allow -Enabled False | Enable-NetFirewallRule
+      - name: Pack
+        if: always()
+        shell: bash
+        run: |
+          run=$(cat run-path.txt)
+          rm -rf "$run/stages/build/source" "$run/stages/build/target"
+          tar -cf windows-output.tar run-path.txt "$run"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: windows-output, path: windows-output.tar, retention-days: 3}
+
+  windows-finish:
+    name: windows/x86_64 (verify, report, bundle on Linux)
+    needs: windows-build
+    if: always() && needs.windows-build.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod, cache: false}
+      - run: go build -o bin/ ./cmd/...
+      - uses: actions/download-artifact@v4
+        with: {name: windows-output}
+      - name: Verify, report, bundle
+        run: |
+          tar -xf windows-output.tar
+          run=$(cat run-path.txt)
+          for s in verify report bundle; do ./bin/openguard stage "$s" --run "$run" || echo "stage $s failed" >> failures.txt; done
+          test ! -f failures.txt || { cat failures.txt; exit 1; }
+      - name: Collect results
+        if: always()
+        run: .github/scripts/pack-results.sh results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: results-windows-x86_64, path: results/, retention-days: 30}
+
+  attest:
+    name: Sign build provenance
+    needs: [linux, windows-finish]
+    if: github.event_name == 'workflow_dispatch' && inputs.attest && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    # Only this job may request an OIDC token; it runs no project code and
+    # only reads the bundles the build jobs produced.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: results-*, path: results}
+      - name: List bundle files
+        run: find results -path '*/bundle/*' -type f \( -name herdr -o -name herdr.exe -o -name SHA256SUMS \) | tee subjects.txt
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            results/**/bundle/*/herdr
+            results/**/bundle/*/herdr.exe

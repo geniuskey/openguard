@@ -33,21 +33,30 @@ check ran and found nothing under the recorded conditions.
 
 These rules are enforced in code where possible and checked in review:
 
-1. **Untrusted code never runs on the host.** Upstream source, build scripts,
-   installers and binaries run only inside sandbox containers. The host only
-   clones (hooks disabled), downloads, hashes and reads files.
+1. **Untrusted code never runs on a workstation.** Upstream source, build
+   scripts, installers and binaries run only inside sandbox containers, in a
+   VM without a network device, or (Windows) directly on a disposable CI VM
+   that the engine has checked: declared disposable
+   (`OPENGUARD_EPHEMERAL_HOST=1`), firewall outbound Block on every profile,
+   and its own test connections failing. Otherwise the host only clones
+   (hooks disabled), downloads, hashes and reads files.
 2. **Deny by default.** Containers run with `--network none`, all
    capabilities dropped, `no-new-privileges`, a read-only root filesystem,
    an unprivileged user, and memory/CPU/PID limits. Network is enabled only
-   for declared download steps (dependency fetch, DB refresh), and the run
-   record shows each time it was.
+   for declared download steps (dependency fetch, DB refresh, toolchain
+   installation before a Windows VM is locked down), and the run record
+   shows each time it was. Programs started on a host never inherit
+   variables that look like credentials (CI tokens, cloud keys, agent
+   sockets).
 3. **No uploads.** No source, binary, log or result is sent to external
    analysis services. Vulnerability and malware databases are downloaded and
    matched locally.
 4. **No telemetry** in OpenGuard, ever.
 5. **No secrets in the analysis path.** The engine holds no signing keys or
-   publishing tokens and has no publish command. Signing and publication are
-   separate, manual steps on separate credentials.
+   publishing tokens and has no publish command. In CI, analysis and build
+   jobs get a read-only token and no secrets; provenance signing is a
+   separate job that runs no project code and only on request. Publication
+   is a separate, manual step on separate credentials.
 6. **No fake test data leaks real data.** Dynamic runs start from an empty
    HOME with no real accounts, credentials, files, NAS or internal networks
    attached.

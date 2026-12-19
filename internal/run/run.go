@@ -15,10 +15,10 @@ import (
 	"github.com/geniuskey/openguard/internal/sandbox"
 )
 
-const SchemaV1 = "openguard.run/v1"
+const SchemaV2 = "openguard.run/v2"
 
 // Stages in pipeline order.
-var Stages = []string{"collect", "analyze", "harden", "build", "verify", "report", "bundle"}
+var Stages = []string{"collect", "analyze", "harden", "fetch", "build", "observe", "verify", "report", "bundle"}
 
 type Manifest struct {
 	Schema     string            `json:"schema"`
@@ -64,7 +64,7 @@ func New(base, recipeID, profile, platform, engine string) (*Run, error) {
 	}
 	host, _ := os.Hostname()
 	_ = host // the host name is not recorded: run records may be published
-	m := &Manifest{Schema: SchemaV1, ID: id, Recipe: recipeID, Profile: profile, Platform: platform,
+	m := &Manifest{Schema: SchemaV2, ID: id, Recipe: recipeID, Profile: profile, Platform: platform,
 		Engine: engine, Created: time.Now().UTC().Format(time.RFC3339),
 		Host: map[string]string{}, Inputs: map[string]string{}, Images: map[string]string{},
 		Outputs: map[string]string{}}
@@ -95,7 +95,7 @@ func (r *Run) Rel(p string) string { return fsutil.Rel(r.Dir, p) }
 
 // Stage starts (or restarts) a stage record and returns it.
 // StageOrder is the pipeline order; run.json lists stages in this order.
-var StageOrder = []string{"collect", "analyze", "harden", "build", "verify", "report", "bundle"}
+var StageOrder = []string{"collect", "analyze", "harden", "fetch", "build", "observe", "verify", "report", "bundle"}
 
 func stageIndex(name string) int {
 	for i, n := range StageOrder {

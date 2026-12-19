@@ -14,7 +14,9 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const SchemaV1 = "openguard.recipe/v1"
+// SchemaV2 is the current recipe schema. v2 replaced the single `target`
+// of v1 with a list of `targets`, one per platform.
+const SchemaV2 = "openguard.recipe/v2"
 
 type Recipe struct {
 	Schema       string             `yaml:"schema" json:"schema"`
@@ -24,13 +26,16 @@ type Recipe struct {
 	Upstream     Upstream           `yaml:"upstream" json:"upstream"`
 	License      License            `yaml:"license" json:"license"`
 	Distribution Distribution       `yaml:"distribution" json:"distribution"`
-	Target       Target             `yaml:"target" json:"target"`
-	Images       Images             `yaml:"images" json:"images"`
+	Targets      []Target           `yaml:"targets" json:"targets"`
+	ExtraInputs  []ExtraInput       `yaml:"extra_inputs" json:"extra_inputs,omitempty"`
 	Build        Build              `yaml:"build" json:"build"`
 	Profiles     map[string]Profile `yaml:"profiles" json:"profiles"`
 	Analysis     Analysis           `yaml:"analysis" json:"analysis"`
 	Dynamic      Dynamic            `yaml:"dynamic" json:"dynamic"`
 	Review       Review             `yaml:"review" json:"review"`
+
+	// Target is the target selected for this run (SelectTarget).
+	Target Target `yaml:"-" json:"-"`
 
 	// Dir is the directory holding recipe.yaml; paths in the recipe are
 	// relative to it. Path is recipe.yaml itself.
@@ -52,8 +57,17 @@ type ReleaseAsset struct {
 	URL      string `yaml:"url" json:"url"`
 	SHA256   string `yaml:"sha256" json:"sha256"`
 	Platform string `yaml:"platform" json:"platform"`
-	// Analyze marks the asset used as the "original" subject.
-	Analyze bool `yaml:"analyze" json:"analyze"`
+}
+
+// ExtraInput is another pinned download a build needs (for example a
+// signed vendor package that upstream also bundles). It is fetched in the
+// collect stage, verified, and given to the build read-only.
+type ExtraInput struct {
+	Name      string   `yaml:"name" json:"name"`
+	URL       string   `yaml:"url" json:"url"`
+	SHA256    string   `yaml:"sha256" json:"sha256"`
+	License   string   `yaml:"license" json:"license"`
+	Platforms []string `yaml:"platforms" json:"platforms"` // empty = all targets
 }
 
 type License struct {
@@ -68,28 +82,109 @@ type Distribution struct {
 	Notice string `yaml:"notice" json:"notice"`
 }
 
+// Target is one platform a recipe builds and verifies.
 type Target struct {
-	OS       string `yaml:"os" json:"os"`
-	Arch     string `yaml:"arch" json:"arch"`
+	Platform string `yaml:"platform" json:"platform"` // os/arch, e.g. linux/x86_64
 	Triple   string `yaml:"triple" json:"triple"`
-	Artifact string `yaml:"artifact" json:"artifact"` // path of the built file inside the build output dir
+	Artifact string `yaml:"artifact" json:"artifact"` // file name of the built program in the build output dir
+	// Original is the release asset of the upstream build for this platform;
+	// OriginalMember the file inside it when the asset is a zip archive.
+	Original       string `yaml:"original" json:"original"`
+	OriginalMember string `yaml:"original_member" json:"original_member,omitempty"`
+	// Executor is where build and observe run: "docker" (a container per
+	// step, any host) or "host" (directly on a disposable, network-isolated
+	// VM; required for Windows).
+	Executor  string `yaml:"executor" json:"executor"`
+	Builder   string `yaml:"builder" json:"builder,omitempty"`     // Dockerfile (docker executor)
+	Toolchain string `yaml:"toolchain" json:"toolchain,omitempty"` // host executor: script that installs pinned tools, run before isolation
+	Script    string `yaml:"build" json:"build"`                   // build script
+	Dynamic   string `yaml:"dynamic" json:"dynamic"`               // scenario script
+	// Environments the build is observed in. The first is the primary one,
+	// where the original is observed too and the comparison is made.
+	Environments []string `yaml:"environments" json:"environments"`
+	// Ship lists further files or directories from the build output that
+	// belong next to the artifact in the bundle.
+	Ship []string `yaml:"ship" json:"ship,omitempty"`
 }
 
-func (t Target) Platform() string { return t.OS + "/" + t.Arch }
+// OS and Arch split Platform.
+func (t Target) OS() string   { os, _, _ := strings.Cut(t.Platform, "/"); return os }
+func (t Target) Arch() string { _, a, _ := strings.Cut(t.Platform, "/"); return a }
 
-type Images struct {
-	Builder  string `yaml:"builder" json:"builder"`   // Dockerfile, relative to recipe dir
-	Observer string `yaml:"observer" json:"observer"` // Dockerfile dir, relative to repo root
+// DockerPlatform maps the target architecture to a docker --platform value.
+func (t Target) DockerPlatform() string {
+	switch t.Arch() {
+	case "x86_64", "amd64":
+		return "linux/amd64"
+	case "aarch64", "arm64":
+		return "linux/arm64"
+	}
+	return ""
+}
+
+// SelectTarget picks the target for a run. An empty platform is accepted
+// only when the recipe has exactly one target.
+func (r *Recipe) SelectTarget(platform string) error {
+	if platform == "" {
+		if len(r.Targets) == 1 {
+			r.Target = r.Targets[0]
+			return nil
+		}
+		return fmt.Errorf("recipe %s has %d targets; choose one with --target (%s)", r.ID, len(r.Targets), strings.Join(r.Platforms(), ", "))
+	}
+	for _, t := range r.Targets {
+		if t.Platform == platform {
+			r.Target = t
+			return nil
+		}
+	}
+	return fmt.Errorf("recipe %s has no target %q (have: %s)", r.ID, platform, strings.Join(r.Platforms(), ", "))
+}
+
+// Platforms lists the recipe's target platforms.
+func (r *Recipe) Platforms() []string {
+	var out []string
+	for _, t := range r.Targets {
+		out = append(out, t.Platform)
+	}
+	return out
+}
+
+// Asset returns the release asset with the given name.
+func (r *Recipe) Asset(name string) (ReleaseAsset, bool) {
+	for _, a := range r.Upstream.Release {
+		if a.Name == name {
+			return a, true
+		}
+	}
+	return ReleaseAsset{}, false
+}
+
+// ExtraInputsFor lists the extra inputs used by a platform.
+func (r *Recipe) ExtraInputsFor(platform string) []ExtraInput {
+	var out []ExtraInput
+	for _, e := range r.ExtraInputs {
+		if len(e.Platforms) == 0 {
+			out = append(out, e)
+			continue
+		}
+		for _, p := range e.Platforms {
+			if p == platform {
+				out = append(out, e)
+			}
+		}
+	}
+	return out
 }
 
 type Build struct {
-	Fetch       string            `yaml:"fetch" json:"fetch"` // script run with network
-	Script      string            `yaml:"script" json:"script"`
-	Env         map[string]string `yaml:"env" json:"env"`
-	RunTests    bool              `yaml:"run_tests" json:"run_tests"`
-	Memory      string            `yaml:"memory" json:"memory"`
-	CPUs        string            `yaml:"cpus" json:"cpus"`
-	TimeoutMins int               `yaml:"timeout_minutes" json:"timeout_minutes"`
+	Fetch        string            `yaml:"fetch" json:"fetch"`                 // script run with network, in a container (all targets)
+	FetchBuilder string            `yaml:"fetch_builder" json:"fetch_builder"` // Dockerfile of the image fetch runs in
+	Env          map[string]string `yaml:"env" json:"env"`
+	RunTests     bool              `yaml:"run_tests" json:"run_tests"`
+	Memory       string            `yaml:"memory" json:"memory"`
+	CPUs         string            `yaml:"cpus" json:"cpus"`
+	TimeoutMins  int               `yaml:"timeout_minutes" json:"timeout_minutes"`
 }
 
 type Profile struct {
@@ -148,9 +243,10 @@ type Analysis struct {
 }
 
 type Dynamic struct {
-	Script       string        `yaml:"script" json:"script"`
-	IdleSeconds  int           `yaml:"idle_seconds" json:"idle_seconds"`
-	SelfBinaries []string      `yaml:"self_binaries" json:"self_binaries"` // exe paths that count as the program itself
+	IdleSeconds int `yaml:"idle_seconds" json:"idle_seconds"`
+	// SelfNames are executable names (without .exe) that count as the
+	// program itself; anything they start is attributed to it.
+	SelfNames    []string      `yaml:"self_names" json:"self_names"`
 	Phases       []Phase       `yaml:"phases" json:"phases"`
 	Expectations []Expectation `yaml:"expectations" json:"expectations"`
 	Functional   []string      `yaml:"functional_required" json:"functional_required"`
@@ -173,6 +269,21 @@ type Expectation struct {
 	Step     string   `yaml:"step" json:"step,omitempty"`         // output_contains: scenario step name
 	Contains string   `yaml:"contains" json:"contains,omitempty"` // output_contains: expected text
 	Describe string   `yaml:"describe" json:"describe"`
+	// Platforms limits the expectation to some targets (empty = all).
+	Platforms []string `yaml:"platforms" json:"platforms,omitempty"`
+}
+
+// AppliesTo reports whether the expectation applies to a platform.
+func (e Expectation) AppliesTo(platform string) bool {
+	if len(e.Platforms) == 0 {
+		return true
+	}
+	for _, p := range e.Platforms {
+		if p == platform {
+			return true
+		}
+	}
+	return false
 }
 
 type Review struct {
@@ -225,8 +336,8 @@ func Load(path string) (*Recipe, error) {
 func (r *Recipe) Validate() []string {
 	var errs []string
 	add := func(f string, a ...any) { errs = append(errs, fmt.Sprintf(f, a...)) }
-	if r.Schema != SchemaV1 {
-		add("schema must be %q", SchemaV1)
+	if r.Schema != SchemaV2 {
+		add("schema must be %q", SchemaV2)
 	}
 	if !reID.MatchString(r.ID) {
 		add("id %q must match %s", r.ID, reID)
@@ -240,7 +351,6 @@ func (r *Recipe) Validate() []string {
 	if r.Upstream.Version == "" || r.Upstream.Tag == "" {
 		add("upstream.version and upstream.tag are required")
 	}
-	analyzed := 0
 	for i, a := range r.Upstream.Release {
 		if !reSHA256.MatchString(a.SHA256) {
 			add("upstream.release_assets[%d].sha256 must be 64 lowercase hex", i)
@@ -248,12 +358,17 @@ func (r *Recipe) Validate() []string {
 		if !strings.HasPrefix(a.URL, "https://") {
 			add("upstream.release_assets[%d].url must be https", i)
 		}
-		if a.Analyze {
-			analyzed++
-		}
 	}
-	if analyzed > 1 {
-		add("at most one release asset may set analyze: true")
+	for i, e := range r.ExtraInputs {
+		if e.Name == "" || strings.ContainsAny(e.Name, `/\`) {
+			add("extra_inputs[%d].name must be a plain file name", i)
+		}
+		if !reSHA256.MatchString(e.SHA256) {
+			add("extra_inputs[%d].sha256 must be 64 lowercase hex", i)
+		}
+		if !strings.HasPrefix(e.URL, "https://") {
+			add("extra_inputs[%d].url must be https", i)
+		}
 	}
 	if r.License.SPDX == "" {
 		add("license.spdx is required")
@@ -261,19 +376,52 @@ func (r *Recipe) Validate() []string {
 	if r.Distribution.Name == "" {
 		add("distribution.name is required (builds must not use the upstream product name alone)")
 	}
-	if r.Target.OS == "" || r.Target.Arch == "" || r.Target.Artifact == "" {
-		add("target.os, target.arch and target.artifact are required")
+	if len(r.Targets) == 0 {
+		add("at least one target is required")
 	}
-	for _, p := range []string{r.Images.Builder, r.Build.Fetch, r.Build.Script, r.Dynamic.Script} {
+	checkPath := func(p string) {
 		if p == "" {
-			continue
+			return
 		}
 		if filepath.IsAbs(p) || strings.Contains(p, "..") {
 			add("path %q must be relative to the recipe directory", p)
-			continue
+			return
 		}
 		if _, err := os.Stat(filepath.Join(r.Dir, p)); err != nil {
 			add("missing file %s", p)
+		}
+	}
+	checkPath(r.Build.Fetch)
+	checkPath(r.Build.FetchBuilder)
+	if r.Build.Fetch != "" && r.Build.FetchBuilder == "" {
+		add("build.fetch needs build.fetch_builder (the image fetch runs in)")
+	}
+	seen := map[string]bool{}
+	for i, t := range r.Targets {
+		if t.OS() == "" || t.Arch() == "" || t.Artifact == "" || t.Script == "" || t.Dynamic == "" {
+			add("targets[%d]: platform (os/arch), artifact, build and dynamic are required", i)
+		}
+		if seen[t.Platform] {
+			add("targets[%d]: duplicate platform %s", i, t.Platform)
+		}
+		seen[t.Platform] = true
+		if _, ok := r.Asset(t.Original); t.Original != "" && !ok {
+			add("targets[%d]: original %q is not a release asset", i, t.Original)
+		}
+		switch t.Executor {
+		case "docker":
+			if t.Builder == "" {
+				add("targets[%d]: the docker executor needs a builder Dockerfile", i)
+			}
+		case "host":
+		default:
+			add("targets[%d]: executor must be docker or host", i)
+		}
+		if len(t.Environments) == 0 {
+			add("targets[%d]: at least one environment is required", i)
+		}
+		for _, p := range []string{t.Builder, t.Toolchain, t.Script, t.Dynamic} {
+			checkPath(p)
 		}
 	}
 	expIDs := map[string]bool{}

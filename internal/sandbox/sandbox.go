@@ -46,6 +46,7 @@ type Spec struct {
 	Timeout    time.Duration
 	Workdir    string
 	Entrypoint *string // nil = image default; "" clears it
+	Platform   string  // docker --platform, e.g. linux/amd64; empty = host default
 	Stdout     io.Writer
 	Stderr     io.Writer
 }
@@ -118,6 +119,9 @@ func (s Spec) Args() []string {
 	}
 	if s.Entrypoint != nil {
 		args = append(args, "--entrypoint", *s.Entrypoint)
+	}
+	if s.Platform != "" {
+		args = append(args, "--platform", s.Platform)
 	}
 	keys := make([]string, 0, len(s.Env))
 	for k := range s.Env {
@@ -245,13 +249,37 @@ func RemoveVolume(ctx context.Context, name string) {
 
 // BuildImage builds an image from a Dockerfile and returns its image id.
 func BuildImage(ctx context.Context, tag, dockerfile, contextDir string, log io.Writer) (string, error) {
-	cmd := exec.CommandContext(ctx, "docker", "build", "-t", tag, "-f", dockerfile, contextDir)
+	return BuildImageOpts(ctx, BuildOpts{Tag: tag, Dockerfile: dockerfile, Context: contextDir}, log)
+}
+
+// BuildOpts describes an image build.
+type BuildOpts struct {
+	Tag, Dockerfile, Context string
+	Platform                 string            // e.g. linux/amd64
+	Args                     map[string]string // --build-arg
+}
+
+// BuildImageOpts builds an image and returns its id.
+func BuildImageOpts(ctx context.Context, o BuildOpts, log io.Writer) (string, error) {
+	args := []string{"build", "-t", o.Tag, "-f", o.Dockerfile}
+	if o.Platform != "" {
+		args = append(args, "--platform", o.Platform)
+	}
+	keys := make([]string, 0, len(o.Args))
+	for k := range o.Args {
+		keys = append(keys, k)
+	}
+	sortStrings(keys)
+	for _, k := range keys {
+		args = append(args, "--build-arg", k+"="+o.Args[k])
+	}
+	cmd := exec.CommandContext(ctx, "docker", append(args, o.Context)...)
 	cmd.Stdout = log
 	cmd.Stderr = log
 	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("docker build %s: %w", tag, err)
+		return "", fmt.Errorf("docker build %s: %w", o.Tag, err)
 	}
-	id, err := Docker(ctx, "image", "inspect", "--format", "{{.Id}}", tag)
+	id, err := Docker(ctx, "image", "inspect", "--format", "{{.Id}}", o.Tag)
 	return strings.TrimSpace(id), err
 }
 

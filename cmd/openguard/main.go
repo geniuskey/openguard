@@ -2,7 +2,8 @@
 //
 //	openguard doctor                       check that isolation is available
 //	openguard validate <recipe>            validate a recipe
-//	openguard run <recipe> [flags]         run the pipeline (all or some stages)
+//	openguard run <recipe> --target P      run the pipeline (all or some stages)
+//	openguard recipe port <dir> <version>  start the next upstream version's recipe
 //	openguard stage <name> --run <dir>     re-run one stage of an existing run
 //	openguard catalog add <run-dir>        add a finished run to the catalog
 //	openguard catalog build                render the static catalog site
@@ -49,6 +50,8 @@ func main() {
 		err = cmdRun(ctx, os.Args[2:])
 	case "stage":
 		err = cmdStage(ctx, os.Args[2:])
+	case "recipe":
+		err = cmdRecipe(ctx, os.Args[2:])
 	case "catalog":
 		err = cmdCatalog(os.Args[2:])
 	case "version", "--version", "-V":
@@ -72,14 +75,35 @@ func usage(w io.Writer) {
 usage:
   openguard doctor
   openguard validate <recipe.yaml|dir>
-  openguard run <recipe.yaml|dir> [--profile NAME] [--stages a,b,...] [--work DIR] [--idle SECONDS] [--jobs N] [--refresh-dbs]
+  openguard run <recipe.yaml|dir> --target PLATFORM [--profile NAME] [--stages a,b,...] [--work DIR] [--idle SECONDS] [--jobs N] [--refresh-dbs]
   openguard stage <name> --run <run-dir> [--work DIR]
+  openguard recipe port <recipe-dir> <new-version> --tag TAG --commit SHA [--asset NAME=SHA256 ...]
   openguard catalog add <run-dir> [--catalog DIR]
   openguard catalog build [--catalog DIR] [--out DIR]
   openguard version
 
-stages: collect, analyze, harden, build, verify, report, bundle
+stages: collect, analyze, harden, fetch, build, observe, verify, report, bundle
+platforms: linux/x86_64, linux/aarch64, windows/x86_64 (as the recipe lists them)
 `)
+}
+
+// needsContainers reports whether a stage runs untrusted work in
+// containers for this target (and so requires a working, verified
+// container isolation). Host and VM executors check their own isolation.
+func needsContainers(r *recipe.Recipe, stage string) bool {
+	switch stage {
+	case "analyze", "fetch", "verify":
+		return true
+	case "build":
+		return r.Target.Executor != "host"
+	case "observe":
+		for _, id := range r.Target.Environments {
+			if e, ok := pipeline.Environments[id]; ok && e.Kind == "container" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // repoRoot finds the OpenGuard checkout (directory holding go.mod and sandbox/).
@@ -182,20 +206,21 @@ func cmdValidate(args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("%s: valid (%s %s, %d profile(s), target %s)\n", r.Path, r.Name, r.Upstream.Version, len(r.Profiles), r.Target.Platform())
+	fmt.Printf("%s: valid (%s %s, %d profile(s), targets %s)\n", r.Path, r.Name, r.Upstream.Version, len(r.Profiles), strings.Join(r.Platforms(), ", "))
 	return nil
 }
 
 type runFlags struct {
-	profile, stages, work string
-	idle, jobs            int
-	refresh               bool
+	profile, stages, work, target string
+	idle, jobs                    int
+	refresh                       bool
 }
 
 func parseRunFlags(name string, args []string) (*runFlags, []string, error) {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	f := &runFlags{}
 	fs.StringVar(&f.profile, "profile", "offline", "policy profile")
+	fs.StringVar(&f.target, "target", "", "target platform, e.g. linux/x86_64 (required when the recipe has several)")
 	fs.StringVar(&f.stages, "stages", strings.Join(run.Stages, ","), "comma-separated stages")
 	fs.StringVar(&f.work, "work", "work", "work directory (runs and caches)")
 	fs.IntVar(&f.idle, "idle", 0, "idle seconds in the dynamic scenario (0 = recipe default)")
@@ -238,12 +263,15 @@ func cmdRun(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	if err := r.SelectTarget(f.target); err != nil {
+		return err
+	}
 	if _, ok := r.Profiles[f.profile]; !ok {
 		return fmt.Errorf("recipe has no profile %q", f.profile)
 	}
 	iso := checkIsolation(ctx)
 	work, _ := filepath.Abs(f.work)
-	rr, err := run.New(filepath.Join(work, "runs"), r.ID+"-"+r.Upstream.Version, f.profile, r.Target.Platform(), pipeline.EngineVersion)
+	rr, err := run.New(filepath.Join(work, "runs"), r.ID+"-"+r.Upstream.Version, f.profile, r.Target.Platform, pipeline.EngineVersion)
 	if err != nil {
 		return err
 	}
@@ -256,7 +284,7 @@ func cmdRun(ctx context.Context, args []string) error {
 	}
 	rsum := mustSum(r.Path)
 	rr.Manifest.Inputs["recipe"] = rsum
-	rr.Manifest.RecipePath = fsutil.Rel(root, r.Path)
+	rr.Manifest.RecipePath = filepath.ToSlash(fsutil.Rel(root, r.Path))
 	_ = rr.Save()
 	fmt.Fprintf(os.Stderr, "run directory: %s\n", rr.Dir)
 	c := newCtx(ctx, r, rr, f, root)
@@ -264,8 +292,7 @@ func cmdRun(ctx context.Context, args []string) error {
 	var firstErr error
 	for _, s := range stages {
 		s = strings.TrimSpace(s)
-		needsIsolation := s == "analyze" || s == "build" || s == "verify"
-		if needsIsolation && !iso.OK {
+		if needsContainers(r, s) && !iso.OK {
 			rr.Stage(s)
 			rr.Finish(s, fmt.Errorf("not run: isolation unavailable (%s)", iso.Problem))
 			fmt.Fprintf(os.Stderr, "stage %s: NOT RUN — isolation unavailable; reported as not verified\n", s)
@@ -319,9 +346,19 @@ func cmdStage(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	r, err := recipe.Load(filepath.Join(root, rr.Manifest.RecipePath))
+	r, err := recipe.Load(filepath.Join(root, filepath.FromSlash(rr.Manifest.RecipePath)))
 	if err != nil {
 		return fmt.Errorf("locate recipe for %s: %w", rr.Manifest.Recipe, err)
+	}
+	if err := r.SelectTarget(rr.Manifest.Platform); err != nil {
+		return err
+	}
+	if needsContainers(r, name) {
+		if iso := checkIsolation(ctx); !iso.OK {
+			rr.Stage(name)
+			rr.Finish(name, fmt.Errorf("not run: isolation unavailable (%s)", iso.Problem))
+			return fmt.Errorf("stage %s not run: isolation unavailable (%s)", name, iso.Problem)
+		}
 	}
 	if mustSum(r.Path) != rr.Manifest.Inputs["recipe"] {
 		fmt.Fprintln(os.Stderr, "warning: the recipe changed since this run started; recording the new digest")
@@ -376,3 +413,71 @@ func mustSum(p string) string {
 }
 
 func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
+
+func cmdRecipe(ctx context.Context, args []string) error {
+	if len(args) < 1 || args[0] != "port" {
+		return errors.New("usage: openguard recipe port <recipe-dir> <new-version> [--tag TAG] [--commit SHA] [--asset NAME=SHA256 ...] [--work DIR]")
+	}
+	fs := flag.NewFlagSet("recipe port", flag.ContinueOnError)
+	tag := fs.String("tag", "", "upstream tag (default v<version>)")
+	commit := fs.String("commit", "", "commit the tag must resolve to (default: resolved with git ls-remote)")
+	work := fs.String("work", "work", "work directory")
+	assets := map[string]string{}
+	fs.Func("asset", "NAME=SHA256 of a release asset (default: GitHub release metadata)", func(v string) error {
+		n, s, ok := strings.Cut(v, "=")
+		if !ok {
+			return errors.New("want NAME=SHA256")
+		}
+		assets[n] = strings.ToLower(s)
+		return nil
+	})
+	var pos []string
+	rest := args[1:]
+	for len(rest) > 0 {
+		if err := fs.Parse(rest); err != nil {
+			return err
+		}
+		rest = fs.Args()
+		if len(rest) > 0 {
+			pos = append(pos, rest[0])
+			rest = rest[1:]
+		}
+	}
+	if len(pos) != 2 {
+		return errors.New("usage: openguard recipe port <recipe-dir> <new-version>")
+	}
+	from, err := recipe.Load(pos[0])
+	if err != nil {
+		return err
+	}
+	w, _ := filepath.Abs(*work)
+	res, err := pipeline.PortRecipe(ctx, from, pipeline.PortOptions{Version: pos[1], Tag: *tag, Commit: *commit, Assets: assets,
+		CacheDir: filepath.Join(w, "cache"), Log: func(f string, a ...any) { fmt.Fprintf(os.Stderr, "port: "+f+"\n", a...) }})
+	if err != nil {
+		return err
+	}
+	failed := 0
+	for _, p := range res.Patches {
+		state := "ok"
+		if !p.OK {
+			state = "DOES NOT APPLY"
+			failed++
+		}
+		fmt.Printf("patch %-60s %s\n", p.Item, state)
+	}
+	for _, g := range res.Guards {
+		if !g.OK {
+			fmt.Printf("guard %s: %s\n", g.Item, g.Detail)
+		}
+	}
+	for n, s := range res.Assets {
+		if s == "" {
+			fmt.Printf("asset %s: digest unknown, fill it in\n", n)
+		}
+	}
+	fmt.Printf("\nnew recipe: %s (see PORT.md there; not reviewed)\n", res.Dir)
+	if failed > 0 {
+		return fmt.Errorf("%d patch(es) do not apply to %s; rework them by hand", failed, pos[1])
+	}
+	return nil
+}

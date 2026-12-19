@@ -51,12 +51,27 @@ Requirements: Docker (Docker Desktop on macOS/Windows, or Docker Engine on
 Linux), Go ≥ 1.23, git, and about 5 GB of disk space for images and caches.
 
 ```sh
-go build -o bin/openguard ./cmd/openguard
+go build -o bin/ ./cmd/...                               # openguard and og-observe
 ./bin/openguard doctor                                   # is isolation available?
 ./bin/openguard validate recipes/herdr/0.9.5
-./bin/openguard run recipes/herdr/0.9.5 --profile offline
+./bin/openguard run recipes/herdr/0.9.5 --target linux/aarch64 --profile offline
 ./bin/openguard catalog add work/runs/herdr-0.9.5-offline-linux-aarch64/<run-id>
 ./bin/openguard catalog build && open site/index.html
+```
+
+Locally, use the target that matches your Docker host's architecture
+(emulated builds are very slow). The other targets run in CI:
+the **Pipeline** workflow builds linux/x86_64 (plus a Rocky Linux 8.10 VM),
+linux/aarch64 and windows/x86_64 on disposable GitHub-hosted runners and
+uploads the reports and bundles as workflow artifacts. The Windows target
+only runs on a disposable VM (see
+[docs/architecture.md](docs/architecture.md#windows-host-executor)).
+
+When upstream releases a new version (the **Upstream monitor** workflow
+opens an issue), start the next recipe from the reviewed one:
+
+```sh
+./bin/openguard recipe port recipes/herdr/0.9.5 0.9.6    # writes recipes/herdr/0.9.6 and PORT.md
 ```
 
 On first use, the scanner images are pulled and the OSV and ClamAV
@@ -80,13 +95,15 @@ npx wrangler deploy        # static-assets Worker, see wrangler.jsonc
 ## How it works
 
 ```
-collect ─► analyze ─► harden ─► build ─► verify ─► report ─► bundle      (catalog: separate, manual)
- pin       original   reviewed  no-net   same       gate      licences,
- commit,   source,    patches   rebuild  scenario   hold/     notices,
- tag,      deps,      only               on build   ready     source, sums
- asset     binary,
-           dynamic
+collect ─► analyze ─► harden ─► fetch ─► build ─► observe ─► verify ─► report ─► bundle
+ pin       source,    reviewed  deps     no-net   original   expect-   gate      licences,
+ commit,   deps,      patches   only,    rebuild  and build  ations,   hold/     notices,
+ tag,      upstream   only      pinned            in each    compare   ready     source, sums
+ assets    binary                                 environment
 ```
+
+One run is one target platform (`linux/x86_64`, `linux/aarch64`,
+`windows/x86_64`). The catalog is separate and updated by hand.
 
 - **Recipes** (`recipes/<program>/<version>/recipe.yaml`) are the reviewed,
   declarative description of one version: upstream pins, the builder, the
@@ -99,9 +116,12 @@ collect ─► analyze ─► harden ─► build ─► verify ─► report �
   scanning: Syft (SBOM), OSV-Scanner (known vulnerabilities, offline
   database), Semgrep (local rules only, metrics off) and ClamAV. A recording
   observer runs the dynamic analysis.
-- **The dynamic observer** runs the binary under `strace` and replaces `curl`,
-  `wget`, `ssh` and the networked `git` subcommands with shims that record who
-  tried what, then refuse. Attempts are attributed either to the program
+- **The dynamic observer** runs the original and the build in every
+  environment of the target (Ubuntu 22.04, RHEL 8.10, Debian 12, a Rocky
+  Linux 8.10 VM, Windows). It replaces `curl`, `wget`, `ssh` and the networked
+  `git` subcommands with shims that record who tried what, then refuse, and
+  records socket calls (`strace` on Linux, Windows Filtering Platform audit
+  events on Windows). Attempts are attributed either to the program
   itself or to the shells and agents it hosts. Positive controls in each
   recipe prove the observer can see the original's traffic, so a clean result
   for the hardened build means something.

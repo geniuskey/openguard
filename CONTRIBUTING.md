@@ -33,13 +33,18 @@ A recipe lives in `recipes/<program>/<version>/` and contains:
 
 | File | Purpose |
 |---|---|
-| `recipe.yaml` | Pins, target, builder, profiles, policy items, dynamic scenario and expectations ([schema](schemas/recipe.schema.json)) |
+| `recipe.yaml` | Pins, targets (one per platform, each with its executor, build script, scenario and environments), profiles, policy items, expectations ([schema](schemas/recipe.schema.json)) |
 | `ANALYSIS.md` | Human notes: how the program reaches the network, files, processes; each claim with upstream `file:line` |
-| `builder.Dockerfile` | Build environment. Base image pinned by digest, extra downloads pinned by checksum |
-| `scripts/fetch.sh` | Downloads dependencies only (network on). Must not execute project code |
-| `scripts/build.sh` | Builds with network off |
-| `scripts/dynamic.sh` | Scenario run in the observer: phases, functional checks, explicit network commands |
-| `patches/<profile>/NNNN-*.patch` | One patch per policy item, `git format-patch` format |
+| `builder.Dockerfile` | Linux build environment for every architecture (`TARGETARCH`). Base image pinned by digest, extra downloads pinned by checksum |
+| `scripts/fetch.sh` | Downloads dependencies only (network on, Linux container, shared by all targets). Must not execute project code |
+| `scripts/build.sh` | Linux build, network off |
+| `scripts/windows-toolchain.ps1`, `scripts/build.ps1` | Windows toolchain (installed before the network is blocked) and build (network blocked) |
+| `scripts/dynamic.sh`, `scripts/dynamic.ps1` | Scenario: phases, functional checks, explicit network commands. Use the `og-observe` helpers, not Python or other interpreters the environments may lack |
+| `patches/<profile>/NNNN-*.patch` | One patch per policy item, `git format-patch` format, shared by all targets |
+
+A new upstream version starts with `openguard recipe port <old-dir> <version>`,
+which writes a new directory and a `PORT.md` checklist. Resolve every item
+in it, redo the analysis, then delete `PORT.md`.
 
 Rules for recipes:
 
