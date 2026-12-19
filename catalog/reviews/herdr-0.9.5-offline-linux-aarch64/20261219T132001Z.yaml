@@ -1,0 +1,18 @@
+# Drafted with Claude Code; approved as written by the maintainer on 2026-12-19.
+decision: approved
+reviewer: geniuskey
+date: 2026-12-19
+license_and_trademark_check: >-
+  Herdr is Apache-2.0; the bundle carries LICENSE, the upstream NOTICE files,
+  THIRD_PARTY_NOTICES.md (Rust crates and the vendored Zig/C code with full
+  licence texts), PATCHES.diff and the corresponding source. Herdr's name is
+  used descriptively only (openguard-herdr); the Herdr project was not asked,
+  decided by the maintainer on 2026-12-19; rename if the project objects.
+note: >-
+  Pipeline run 50492227993 on main (commit e0af59b), linux-aarch64, profile offline,
+  gate ready_for_review. Reviewed SECURITY_REPORT.md, PATCHES.diff and the
+  residual risks in section 6. Accepted: RUSTSEC-2026-0649/0650/0659 in
+  serde_json (not reachable, exceptions until 2027-03-19); remote attach was
+  verified with loopback SSH remotes, not a real sshd; traffic of shells and
+  agents started in panes is not restricted by this build.
+download_url: https://github.com/geniuskey/openguard/releases/tag/herdr-v0.9.5-og.1
