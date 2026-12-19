@@ -267,7 +267,15 @@ func (c *Ctx) observeHost(env Environment, subject, payload, out string, idle in
 		fmt.Fprintf(lf, "\nopenguard: stopped leftover processes: %s\n", left)
 	}
 	c.Run.AddContainer("observe", rec)
-	return err
+	if err != nil {
+		return err
+	}
+	// The program ran with the VM's (administrator) rights: an observation
+	// is only valid if the isolation was still in place when it ended.
+	if _, err := HostIsolation(c.Context); err != nil {
+		return fmt.Errorf("host isolation no longer holds after the scenario: %w", err)
+	}
+	return nil
 }
 
 // observeShimPath finds og-observe(.exe): $OPENGUARD_OBSERVE, or next to

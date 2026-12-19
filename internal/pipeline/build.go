@@ -131,7 +131,16 @@ func (c *Ctx) buildOnHost(info *BuildInfo, env map[string]string, src, deps, out
 	rec, err := sandbox.RunHost(c.Context, sandbox.HostSpec{Name: "og-build", Command: scriptCommand(filepath.Join(r.Dir, t.Script)),
 		Env: env, Dir: src, Timeout: timeout, Stdout: lf, Stderr: lf, Isolation: iso.Summary})
 	c.Run.AddContainer("build", rec)
-	return err
+	if err != nil {
+		return err
+	}
+	// The build ran with the VM's (administrator) rights: check that the
+	// isolation is still in place afterwards, or the build is not trusted.
+	if _, err := HostIsolation(c.Context); err != nil {
+		info.Network["build"] = "isolation changed during the build"
+		return fmt.Errorf("host isolation no longer holds after the build: %w", err)
+	}
+	return nil
 }
 
 // BuildStage builds the patched source with no network: in a container

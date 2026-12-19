@@ -40,7 +40,7 @@ var Environments = map[string]Environment{
 		Limits:      []string{"Rocky Linux is rebuilt from RHEL sources; it is not Red Hat's own build.", "Runs only on a Linux x86_64 host with KVM (the GitHub ubuntu runner); elsewhere it is reported as not run."}},
 	"windows": {ID: "windows", Kind: "host", OS: "windows",
 		Description: "The disposable Windows VM the engine runs on, outbound traffic blocked by Windows Firewall",
-		Limits:      []string{"The VM is a CI runner image (Windows Server), not a Windows 10/11 desktop.", "Processes of the CI runner itself keep network access; DNS lookups through the system resolver are logged, not blocked."}},
+		Limits:      []string{"The VM is a CI runner image (Windows Server), not a Windows 10/11 desktop.", "Processes of the CI runner itself keep network access; DNS lookups through the system resolver are logged, not blocked.", "The build and the program run with the runner account's administrator rights, so code that sets out to undo the firewall could do so; the engine re-checks the isolation after each run and rejects the run if it changed, but it cannot see a change that was reverted before the check."}},
 }
 
 // environment returns an environment usable for the selected target.

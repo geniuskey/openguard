@@ -25,7 +25,12 @@ $runner = @()
 foreach ($name in "Runner.Listener", "Runner.Worker", "Runner.PluginHost", "WindowsAzureGuestAgent", "WaAppAgent") {
   foreach ($p in Get-Process -Name $name -ErrorAction SilentlyContinue) { if ($p.Path) { $runner += $p.Path } }
 }
+# GitHub's hosted-runner job daemon (a randomly named copy under %TEMP%,
+# e.g. provjobd.exe818280456): when it cannot connect, the runner loses
+# contact with GitHub after roughly ten minutes and the job hangs.
+foreach ($p in Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like "provjobd*" }) { if ($p.Path) { $runner += $p.Path } }
 $runner = @($runner | Sort-Object -Unique)
+Write-Host "allowed outbound: $($runner -join ', ')"
 if (-not ($runner | Where-Object { [IO.Path]::GetFileName($_) -like "Runner.*" })) { throw "CI runner processes not found; refusing to cut the network without keeping the runner connected" }
 Get-NetFirewallRule -Direction Outbound -Action Allow -Enabled True | Disable-NetFirewallRule
 foreach ($path in $runner) {

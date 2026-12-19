@@ -125,18 +125,35 @@ user's is on it.
    its published SHA-256). No project code runs before step 2.
 2. `sandbox/windows/isolate.ps1` turns every firewall profile on with
    outbound **Block**, disables every existing outbound allow rule, and
-   allows only the CI runner's own processes and DNS from the DNS client
-   service (the runner needs it to report back). It turns on auditing of
+   allows outbound traffic only for:
+   - the CI runner's own processes (`Runner.*`);
+   - GitHub's job daemon (`provjobd`);
+   - the cloud VM agent;
+   - DNS from the DNS client service.
+
+   The runner needs all of these to stay in contact with GitHub. Without
+   the job daemon, jobs lost contact after about ten minutes and hung. It turns on auditing of
    process creation (4688, with command lines) and of Windows Filtering
    Platform connections (5156 permitted, 5157 blocked), and the DNS client
    log (3006).
 3. The engine refuses the host executor unless `OPENGUARD_EPHEMERAL_HOST=1`
    is set (CI only), every firewall profile is on with outbound Block, and
    its own test connections to three addresses fail.
+   It runs the same check again after the build and after each
+   observation, and rejects the result if the isolation has changed.
 
-Remaining exposure, stated in every Windows report: name lookups through
-the system resolver reach the runner's DNS server (they are logged, not
-blocked), and the runner's own processes keep network access.
+Remaining exposure, stated in every Windows report:
+
+- Name lookups through the system resolver reach the runner's DNS server.
+  They are logged, not blocked.
+- The runner's own processes keep network access.
+- The job runs as the runner's administrator account, so the build and
+  the program under test run with administrator rights. This setup
+  protects against a program's ordinary network behaviour. It does not
+  protect against code that deliberately tries to undo the firewall.
+  - The re-check after each run catches a change that is still in place.
+  - It cannot catch a change that was reverted before the check.
+  - The containers on Linux and the VM have no such gap.
 
 The fetch stage runs on Linux; its dependency cache and the patched source
 are handed to the Windows job as a workflow artifact, and its digest is
