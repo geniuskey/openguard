@@ -219,8 +219,8 @@ func realGit() string {
 		}
 		p := filepath.Join(d, name)
 		if st, err := os.Stat(p); err == nil && !st.IsDir() {
-			if rp, err := filepath.EvalSymlinks(p); err == nil && filepath.Base(rp) == filepath.Base(self) {
-				continue // another link to this shim
+			if isShim(p, self) {
+				continue // another link to, or copy of, this shim
 			}
 			return p
 		}
@@ -233,6 +233,33 @@ func realGit() string {
 		}
 	}
 	return ""
+}
+
+// isShim reports whether p is this shim: a link to it (Linux) or a byte copy
+// of it (Windows, where the shims are copies named git.exe, curl.exe, ...).
+func isShim(p, self string) bool {
+	rp, err := filepath.EvalSymlinks(p)
+	if err != nil {
+		return false
+	}
+	rs, err := filepath.EvalSymlinks(self)
+	if err != nil {
+		rs = self
+	}
+	a, errA := os.Stat(rp)
+	b, errB := os.Stat(rs)
+	if errA != nil || errB != nil {
+		return false
+	}
+	if os.SameFile(a, b) {
+		return true
+	}
+	if a.Size() != b.Size() {
+		return false
+	}
+	x, errA := os.ReadFile(rp)
+	y, errB := os.ReadFile(rs)
+	return errA == nil && errB == nil && bytes.Equal(x, y)
 }
 
 // --- helpers for scenario scripts ---------------------------------------------

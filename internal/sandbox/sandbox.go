@@ -65,6 +65,7 @@ type Record struct {
 	Duration string            `json:"duration"`
 	ExitCode int               `json:"exit_code"`
 	Error    string            `json:"error,omitempty"`
+	Note     string            `json:"note,omitempty"`
 }
 
 // Args builds the docker run argument list for a spec.

@@ -89,7 +89,11 @@ if (Step "config_check" @('config', 'check')) { Check "config_check" "pass" "con
 # --- workload: traffic from a program run inside a pane ---------------------
 Phase "workload"
 if ($PANE) {
-  Step "workload_probe" @('pane', 'run', $PANE, "curl.exe -s https://workload-probe.openguard.invalid/ ; Write-Output ('OG_WORKLOAD_' + 'DONE')") | Out-Null
+  # The pane shell does not necessarily keep our PATH (in the first CI run
+  # it resolved curl.exe to System32), so the probe names the shim by its
+  # full path and the pane also reports which curl.exe it would have used.
+  $probe = "Write-Output ('OG_CURL=' + (Get-Command curl.exe).Source) ; & '" + (Join-Path $SHIMS 'curl.exe') + "' -s https://workload-probe.openguard.invalid/ ; Write-Output ('OG_WORKLOAD_' + 'DONE')"
+  Step "workload_probe" @('pane', 'run', $PANE, $probe) | Out-Null
   Step "workload_wait" @('pane', 'wait-output', $PANE, '--match', 'OG_WORKLOAD_DONE', '--timeout', '90000') 100 | Out-Null
 }
 

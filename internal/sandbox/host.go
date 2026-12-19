@@ -58,9 +58,17 @@ func RunHost(ctx context.Context, s HostSpec) (Record, error) {
 	// output: the tail is always kept.
 	cmd.Stdout = io.MultiWriter(tail, tolerant{WriterOrDiscard(s.Stdout)})
 	cmd.Stderr = io.MultiWriter(tail, tolerant{WriterOrDiscard(s.Stderr)})
+	// A background child (a server the scenario started) can inherit the
+	// output pipes and keep them open after the process itself has exited;
+	// stop waiting for them after a grace period.
+	cmd.WaitDelay = 30 * time.Second
 	start := time.Now()
 	err := cmd.Run()
 	rec.Duration = time.Since(start).Round(time.Second).String()
+	if errors.Is(err, exec.ErrWaitDelay) && cmd.ProcessState != nil && cmd.ProcessState.Success() {
+		rec.Note = "exited 0; a child process still held its output open and was left to the caller to stop"
+		err = nil
+	}
 	if err != nil {
 		var ee *exec.ExitError
 		if errors.As(err, &ee) {
@@ -71,8 +79,8 @@ func RunHost(ctx context.Context, s HostSpec) (Record, error) {
 		if ctx.Err() == context.DeadlineExceeded {
 			err = fmt.Errorf("timed out after %s", s.Timeout)
 		}
-		rec.Error = lastLines(tail.buf.String(), 15)
-		return rec, fmt.Errorf("host process %s exited %d: %s", s.Name, rec.ExitCode, strings.TrimSpace(lastLines(tail.buf.String(), 8)))
+		rec.Error = err.Error() + "\n" + lastLines(tail.buf.String(), 15)
+		return rec, fmt.Errorf("host process %s exited %d (%v): %s", s.Name, rec.ExitCode, err, strings.TrimSpace(lastLines(tail.buf.String(), 8)))
 	}
 	return rec, nil
 }
