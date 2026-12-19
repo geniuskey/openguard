@@ -279,7 +279,11 @@ func helper(name string, args []string) int {
 			usage()
 		}
 		_ = os.MkdirAll(out, 0o755)
-		_ = os.WriteFile(filepath.Join(out, "phase"), []byte(args[0]+"\n"), 0o644)
+		// write and rename, so a shim reading the phase never sees an empty file
+		tmp := filepath.Join(out, "phase.tmp")
+		if os.WriteFile(tmp, []byte(args[0]+"\n"), 0o644) == nil {
+			_ = os.Rename(tmp, filepath.Join(out, "phase"))
+		}
 		appendJSON(filepath.Join(out, "phases.jsonl"), map[string]string{"phase": args[0], "time": stamp()})
 		return 0
 	case "check":

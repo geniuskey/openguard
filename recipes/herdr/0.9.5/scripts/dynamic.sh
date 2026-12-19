@@ -84,7 +84,9 @@ step config_check config check && check config_check pass "config check" || chec
 # not Herdr's; this probe exists so the report can show the two apart.
 phase workload
 if [ -n "$PANE" ]; then
-  step workload_probe pane run "$PANE" 'curl -s https://workload-probe.openguard.invalid/ ; echo OG_WORKLOAD_DONE'
+  # The marker is quoted in the command, so the echoed command line itself
+  # never matches: only the output after curl has run does.
+  step workload_probe pane run "$PANE" 'curl -s https://workload-probe.openguard.invalid/ ; echo OG_WORKLOAD_"DONE"'
   # generous: in a slow VM the pane shell can take a while to get to it
   "$OBS" step workload_wait -t 100 -- "$BIN" pane wait-output "$PANE" --match OG_WORKLOAD_DONE --timeout 90000
 fi

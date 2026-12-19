@@ -135,6 +135,23 @@ func (c *Ctx) parseObservation(obs *Observation, out string) {
 		obs.Attempts = append(obs.Attempts, a)
 	}
 	obs.Phases = jsonLines[map[string]string](filepath.Join(out, "phases.jsonl"))
+	// The shim reads the current phase from a file the scenario rewrites; a
+	// read that races with a rewrite leaves it empty. The timestamp decides.
+	for i := range obs.Attempts {
+		a := &obs.Attempts[i]
+		if a.Phase != "" && a.Phase != "unknown" {
+			continue
+		}
+		if ph := phaseAt(obs, a.Time); ph != "" {
+			a.Phase = ph
+			if a.Origin != "workload" {
+				a.Trigger = trigger[ph]
+				if a.Trigger == "" {
+					a.Trigger = "unknown"
+				}
+			}
+		}
+	}
 	obs.Functional = jsonLines[Functional](filepath.Join(out, "functional.jsonl"))
 	obs.Steps = jsonLines[Step](filepath.Join(out, "steps.jsonl"))
 

@@ -31,6 +31,15 @@ so Ubuntu 22.04 and RHEL 8.10 differ mainly in what the program runs
 covers on x86_64. There is no aarch64 VM environment yet: GitHub's arm64
 runners do not offer KVM.
 
+The Linux builds are byte-identical across runs and machines: linux/x86_64
+`6db53ea8…3121` in every CI run, and linux/aarch64 `038cd8a1…f0ef` both
+locally and in CI. The Windows build is not yet byte-identical: two CI runs
+from the same inputs produced different `herdr.exe` files (`3236a93e…`,
+`bd8519e7…`). The likely cause is the MSVC linker's timestamps and debug
+paths; the next thing to try is `/Brepro` plus a path-independent PDB. Until
+a repeat run matches, Windows reports claim traceability only, not a
+reproducible build.
+
 Windows desktop editions (10/11) are not covered: the CI VM runs Windows
 Server 2022. Interactive TUI use on Windows (the ConPTY path) is exercised
 only through panes started by the headless server.
