@@ -188,7 +188,7 @@ func (c *Ctx) observeContainer(env Environment, subject, payload, out string, id
 		"network":     "none (no interface except loopback)",
 		"egress":      "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
 		"tracing":     "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
-		"user":        "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp",
+		"user":        "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp (noexec) and /og/remote (loopback SSH remotes)",
 		"limits":      "1 GiB memory, 2 CPUs, 256 processes",
 		"idle":        strconv.Itoa(idle) + "s with no input after startup",
 		"test_data":   "fresh empty HOME; no real accounts, credentials, user files or networks attached",
@@ -196,13 +196,15 @@ func (c *Ctx) observeContainer(env Environment, subject, payload, out string, id
 	spec := sandbox.Spec{Name: "og-observe-" + env.ID + "-" + subject, Image: img, Platform: t.DockerPlatform(),
 		Command: []string{"/bin/bash", "/og/scenario.sh"},
 		Env: map[string]string{"OG_IDLE_SECONDS": strconv.Itoa(idle), "OG_OUT": "/og/out", "OG_STRACE": "1",
-			"OG_BIN": "/og/bin/" + filepath.Base(t.Artifact), "OG_OBSERVE": "/opt/og/og-observe", "OG_SHIMS": "/opt/og/shims"},
+			"OG_BIN": "/og/bin/" + filepath.Base(t.Artifact), "OG_OBSERVE": "/opt/og/og-observe", "OG_SHIMS": "/opt/og/shims",
+			"OG_LOOPBACK_ROOT": "/og/remote"},
 		Mounts: []sandbox.Mount{
 			{Source: payload, Target: "/og/bin", ReadOnly: true},
 			{Source: filepath.Join(c.Recipe.Dir, t.Dynamic), Target: "/og/scenario.sh", ReadOnly: true},
 			{Source: out, Target: "/og/out"},
 		},
-		Memory: "1g", CPUs: "2", PIDs: 256, TmpfsSize: "512m",
+		// /tmp is noexec; loopback remotes (og-observe) install programs and run them
+		Memory: "1g", CPUs: "2", PIDs: 256, TmpfsSize: "512m", ExecTmpfs: "/og/remote",
 		Timeout: time.Duration(idle+300) * time.Second}
 	if subject == "original" && t.OriginalMember == "" {
 		spec.Env["OG_BIN"] = "/og/bin/" + filepath.Base(t.Artifact)
@@ -244,6 +246,10 @@ func (c *Ctx) observeHost(env Environment, subject, payload, out string, idle in
 	home := filepath.Join(filepath.Dir(payload), subject+"-home")
 	_ = os.RemoveAll(home)
 	_ = os.MkdirAll(home, 0o755)
+	// Loopback SSH remotes (og-observe) get a short root: installers on a
+	// Windows "remote" build paths that pass MAX_PATH under the run directory.
+	loop := filepath.Join(filepath.VolumeName(payload)+string(filepath.Separator), "og", "lb-"+subject)
+	_ = os.RemoveAll(loop)
 	obs.Image = "host"
 	obs.Conditions = map[string]string{
 		"environment": env.Description,
@@ -259,12 +265,14 @@ func (c *Ctx) observeHost(env Environment, subject, payload, out string, idle in
 	rec, err := sandbox.RunHost(c.Context, sandbox.HostSpec{Name: "og-observe-" + env.ID + "-" + subject,
 		Command: scriptCommand(filepath.Join(c.Recipe.Dir, t.Dynamic)),
 		Env: map[string]string{"OG_IDLE_SECONDS": strconv.Itoa(idle), "OG_OUT": out, "OG_BIN": filepath.Join(payload, filepath.Base(t.Artifact)),
-			"OG_OBSERVE": shim, "OG_SHIMS": shims, "OG_HOME": home},
+			"OG_OBSERVE": shim, "OG_SHIMS": shims, "OG_HOME": home, "OG_LOOPBACK_ROOT": loop},
 		Dir: home, Timeout: time.Duration(idle+600) * time.Second, Stdout: lf, Stderr: lf, Isolation: iso.Summary})
 	// Nothing started from the payload or the shims may outlive the run.
-	if left := sandbox.KillUnder(filepath.Dir(payload)); left != "" {
-		rec.Note = strings.TrimSpace(rec.Note + " stopped after the scenario: " + strings.ReplaceAll(left, "\r\n", ", "))
-		fmt.Fprintf(lf, "\nopenguard: stopped leftover processes: %s\n", left)
+	for _, d := range []string{filepath.Dir(payload), loop} {
+		if left := sandbox.KillUnder(d); left != "" {
+			rec.Note = strings.TrimSpace(rec.Note + " stopped after the scenario: " + strings.ReplaceAll(left, "\r\n", ", "))
+			fmt.Fprintf(lf, "\nopenguard: stopped leftover processes: %s\n", left)
+		}
 	}
 	c.Run.AddContainer("observe", rec)
 	if err != nil {

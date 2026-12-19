@@ -47,7 +47,7 @@ fi
 SERVER_WRAPPER=$!
 up=fail
 for i in $(seq 1 60); do
-  if "$BIN" status server --json > "$OUT/steps/status-poll.out" 2>&1 && grep -q '"running"' "$OUT/steps/status-poll.out"; then up=pass; break; fi
+  if "$BIN" status server --json > "$OUT/steps/status-poll.out" 2>&1 && grep -Eq '"running": *true' "$OUT/steps/status-poll.out"; then up=pass; break; fi
   sleep 0.5
 done
 check server_starts "$up" "headless server reachable over its local socket"
@@ -100,6 +100,93 @@ phase cmd-plugin
 step cmd_plugin plugin install --yes ogulcancelik/herdr-plugin-examples
 phase cmd-version
 step cmd_version --version
+
+# --- SSH remote attach, against loopback remotes ------------------------------
+# The ssh shim answers hosts named *.og-loopback itself (og-observe
+# loopback.go): the remote command runs inside this sandbox, in its own HOME
+# under $OG_LOOPBACK_ROOT and with a clean environment, as sshd would run it.
+# same.og-loopback is this platform. linux-<other arch>.og-loopback only
+# reports another platform, which sends herdr down its release-download path.
+# The client runs in a pane, so its install prompt has a terminal to ask on.
+# The observer container mounts /tmp noexec and gives remotes /og/remote.
+LOOP=${OG_LOOPBACK_ROOT:-/tmp/og-loopback}
+mkdir -p "$LOOP"
+export OG_LOOPBACK_ROOT=$LOOP
+case $(uname -m) in aarch64|arm64) OTHER=x86_64 ;; *) OTHER=aarch64 ;; esac
+remote() { # LABEL ARGS...: the herdr installed on a loopback remote, in that remote's environment
+  local label=$1; shift
+  env -i HOME="$LOOP/$label/home" XDG_RUNTIME_DIR="$LOOP/$label/run" PATH="$SHIMS:/usr/bin:/bin" \
+    TERM=xterm-256color OG_OUT="$OUT" "$LOOP/$label/home/.local/bin/herdr" "$@"
+}
+same_file() { # A B: identical contents (sha256sum is in coreutils; cmp is not on every image)
+  [ -f "$1" ] && [ -f "$2" ] && [ "$(sha256sum < "$1")" = "$(sha256sum < "$2")" ]
+}
+remote_up() { # LABEL: wait until that remote's herdr server answers
+  # "running" alone also matches "running":false; slow VMs need the longer wait
+  for i in $(seq 1 180); do remote "$1" status server --json 2>/dev/null | grep -Eq '"running": *true' && return 0; sleep 0.5; done
+  return 1
+}
+tab_pane() { # LABEL: open a tab, print its pane id
+  step "tab_$1" tab create --label "$1" > /dev/null
+  "$OBS" find-key "$OUT/steps/tab_$1.out" pane_id 2>/dev/null
+}
+attach() { # NAME PANE HOST [VAR=VALUE...]: start herdr --remote in PANE and approve the install prompt
+  local name=$1 pane=$2 host=$3; shift 3
+  "$BIN" pane run "$pane" "env -u HERDR_ENV $* $BIN --remote $host; echo OG_ATTACH_\"EXIT\"=\$?"
+  "$OBS" step "${name}_prompt" -t 40 -- "$BIN" pane wait-output "$pane" --match 'Y/n' --timeout 30000 || return 1
+  "$BIN" pane run "$pane" y
+}
+# The first-run screen is a client setting; skip it so keys reach the remote shell.
+mkdir -p "$XDG_CONFIG_HOME/herdr" && printf 'onboarding = false\n' >> "$XDG_CONFIG_HOME/herdr/config.toml"
+
+phase remote-seed
+# Same platform, herdr not installed there: the client offers to copy itself.
+RP=$(tab_pane og-remote)
+if [ -n "$RP" ] && attach remote_seed "$RP" same.og-loopback && remote_up same; then
+  if same_file "$BIN" "$LOOP/same/home/.local/bin/herdr"; then
+    check remote_install_seed pass "client copied itself to a same-platform SSH host over ssh; remote server started"
+  else
+    check remote_install_seed fail "remote server started, but the installed file differs from the client binary"
+  fi
+  # A workspace made on the remote server must show up in the local client...
+  "$OBS" step remote_ws_create -t 30 -- env -i HOME="$LOOP/same/home" XDG_RUNTIME_DIR="$LOOP/same/run" PATH="$SHIMS:/usr/bin:/bin" \
+    OG_OUT="$OUT" "$LOOP/same/home/.local/bin/herdr" workspace create --cwd /tmp --label og-remote-ws
+  if "$OBS" step remote_view -t 40 -- "$BIN" pane wait-output "$RP" --match og-remote-ws --timeout 30000; then
+    check remote_session_view pass "workspace created on the remote server is shown by the attached local client"
+  else check remote_session_view fail "remote workspace not shown in the attached client"; fi
+  # ...and keys typed into the local client must reach a shell on the remote.
+  REMOTE_PANE=$(remote same pane list 2>/dev/null | grep -o '"pane_id": *"[^"]*"' | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
+  "$BIN" pane run "$RP" 'echo OG_REMOTE_$((6*7))'
+  if [ -n "$REMOTE_PANE" ] && "$OBS" step remote_input -t 40 -- env -i HOME="$LOOP/same/home" XDG_RUNTIME_DIR="$LOOP/same/run" \
+       PATH="$SHIMS:/usr/bin:/bin" OG_OUT="$OUT" "$LOOP/same/home/.local/bin/herdr" pane wait-output "$REMOTE_PANE" --match OG_REMOTE_42 --timeout 30000; then
+    check remote_input pass "command typed into the local client ran in a shell on the remote"
+  else check remote_input fail "command typed into the local client did not reach the remote shell"; fi
+else
+  check remote_install_seed fail "remote attach to a same-platform host did not complete"
+  check remote_session_view fail "not reached"
+  check remote_input fail "not reached"
+fi
+step remote_seed_read pane read "$RP" --lines 40
+
+phase remote-download
+# Another platform, herdr not installed: upstream downloads a release binary.
+DP=$(tab_pane og-remote-dl)
+if [ -n "$DP" ] && attach remote_download "$DP" "linux-$OTHER.og-loopback"; then
+  "$OBS" step remote_download_wait -t 60 -- "$BIN" pane wait-output "$DP" --match OG_ATTACH_EXIT --timeout 50000
+fi
+step remote_download_read pane read "$DP" --lines 40
+
+phase remote-override
+# Same, with HERDR_REMOTE_BINARY naming a local file: no download is needed.
+OP=$(tab_pane og-remote-ov)
+if [ -n "$OP" ] && attach remote_override "$OP" "linux-$OTHER.og-loopback" "HERDR_REMOTE_BINARY=$BIN" \
+   && remote_up "linux-$OTHER" && same_file "$BIN" "$LOOP/linux-$OTHER/home/.local/bin/herdr"; then
+  check remote_install_override pass "with HERDR_REMOTE_BINARY the given local file was installed on an other-platform host and its server started"
+else
+  check remote_install_override fail "install from HERDR_REMOTE_BINARY did not complete"
+fi
+step remote_override_read pane read "$OP" --lines 40
+for label in same "linux-$OTHER"; do remote "$label" server stop > /dev/null 2>&1; done
 
 # --- shutdown ---------------------------------------------------------------
 phase shutdown

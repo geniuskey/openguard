@@ -33,14 +33,27 @@ upstream:
 license:
   spdx: Apache-2.0
   files: [LICENSE]
-  # Empty until a person has checked licence obligations (Apache-2.0 §4 and
-  # every linked component) and trademark use of the name "Herdr" for a
-  # modified build. Leaving it empty keeps the distribution gate on hold.
-  redistribution: ""
+  vendored: [vendor/libghostty-vt, vendor/portable-pty]
+  # Human statement of the licence/trademark review. Empty keeps the gate on hold.
+  redistribution: >-
+    Reviewed 2026-12-19 by geniuskey. Apache-2.0 permits redistributing modified
+    builds. §4 is met by the bundle: LICENSE copied, every patched site carries
+    an "OpenGuard Offline" comment, OPENGUARD_CHANGES.md and PATCHES.diff list
+    the changes, and upstream ships no NOTICE file. Third-party code vendored or
+    fetched for the build is MIT (libghostty-vt, portable-pty, aro, translate_c,
+    uucode), zlib, Apache-2.0 or BSD-3-Clause (highway), MIT or Apache-2.0
+    (wuffs) and CC0-1.0 (pixels, test images); the Windows build ships
+    Microsoft's MIT-licensed ConPTY with its notice. The iterm2_themes package
+    ships no licence file; it is a lazy dependency that Ghostty's resource step
+    (src/build/GhosttyResources.zig) only copies as data files into Zig's
+    install directory, so nothing from it is compiled into herdr. Licence texts are in THIRD_PARTY_NOTICES.md.
   trademark: >-
-    Not reviewed. Apache-2.0 §6 grants no trademark rights; builds are named
-    "openguard-herdr" and describe themselves as an unofficial OpenGuard
-    Offline build of herdr. Confirm with the Herdr project before publishing.
+    Apache-2.0 §6 grants no trademark rights. The name "herdr" is used only to
+    say which program a build comes from: builds are named "openguard-herdr",
+    print an unofficial-build notice, and state that the Herdr project neither
+    publishes nor supports them. The Herdr project has not been asked; the
+    maintainer decided on 2026-12-19 to proceed on this basis and to rename the
+    build if the Herdr project objects.
 
 distribution:
   name: openguard-herdr
@@ -83,7 +96,9 @@ targets:
     dynamic: scripts/dynamic.ps1
     environments: [windows]
     # Upstream ships these next to herdr.exe (scripts/package_windows_conpty.ps1).
-    ship: [conpty, THIRD-PARTY-NOTICES]
+    # herdr-windows-x86_64.zip: the same package layout upstream releases, for
+    # HERDR_REMOTE_BINARY when attaching to a Windows host (no download offline).
+    ship: [conpty, THIRD-PARTY-NOTICES, herdr-windows-x86_64.zip]
 
 extra_inputs:
   # The Microsoft-signed ConPTY package upstream bundles with the Windows
@@ -115,7 +130,12 @@ dynamic:
   idle_seconds: 45
   # The program under test, by file name (".exe" is ignored).
   self_names: [herdr]
-  functional_required: [server_starts, status_json, workspace_create, workspace_list, pane_command_output, pane_split, tab_create, config_check]
+  functional_required: [server_starts, status_json, workspace_create, workspace_list, pane_command_output, pane_split, tab_create, config_check,
+                        remote_install_seed, remote_session_view, remote_input, remote_install_override]
+  functional_platforms:
+    # herdr seeds a remote from the local binary only for a same-platform
+    # POSIX host; Windows hosts always get a package (download or HERDR_REMOTE_BINARY).
+    remote_install_seed: [linux/x86_64, linux/aarch64]
   phases:
     - {id: startup, trigger: automatic, description: "headless server start; first 5 s after its socket answers"}
     - {id: idle, trigger: automatic, description: "no input for the idle window"}
@@ -125,6 +145,9 @@ dynamic:
     - {id: cmd-manifests, trigger: user, description: "herdr server update-agent-manifests"}
     - {id: cmd-plugin, trigger: user, description: "herdr plugin install --yes ogulcancelik/herdr-plugin-examples"}
     - {id: cmd-version, trigger: user, description: "herdr --version"}
+    - {id: remote-seed, trigger: user, description: "Linux: herdr --remote to a same-platform SSH host without herdr (loopback remote): install prompt approved, attach, remote workspace and shell input"}
+    - {id: remote-download, trigger: user, description: "herdr --remote to an SSH host without herdr that reports another platform (from Linux: the other Linux architecture; from Windows: Linux x86_64), so upstream downloads a release: install prompt approved"}
+    - {id: remote-override, trigger: user, description: "herdr --remote with HERDR_REMOTE_BINARY naming a local file (Linux: the client binary, to a host reporting another platform; Windows: the bundle's herdr-windows-x86_64.zip, to a Windows host, then attach, remote workspace and shell input)"}
     - {id: shutdown, trigger: user, description: "herdr server stop"}
   expectations:
     # Positive controls: the scenario must see the original's traffic, or a
@@ -154,6 +177,16 @@ dynamic:
        describe: "plugin install from GitHub makes no network attempt"}
     - {id: hardened-plugin-refuses, subject: hardened, rule: output_contains, step: cmd_plugin, contains: "installing plugins from GitHub is disabled",
        describe: "plugin install explains the local alternative"}
+    - {id: original-remote-download-contacts-herdr-dev, subject: original, origin: self, phases: [remote-download], rule: attempts, match: herdr.dev/latest.json,
+       describe: "control: upstream remote attach to an other-platform host without herdr fetches the release manifest"}
+    - {id: hardened-remote-no-egress, subject: hardened, origin: any, phases: [remote-seed, remote-download, remote-override], rule: no_attempts, except_tools: [ssh],
+       platforms: [linux/x86_64, linux/aarch64],
+       describe: "remote attach makes no network attempt besides ssh to the host given with --remote (client and remote server alike)"}
+    - {id: hardened-remote-no-egress-windows, subject: hardened, origin: any, phases: [remote-download, remote-override], rule: no_attempts, except_tools: [ssh, scp],
+       platforms: [windows/x86_64],
+       describe: "remote attach makes no network attempt besides ssh/scp to the host given with --remote (client, installer and remote server alike)"}
+    - {id: hardened-remote-download-refuses, subject: hardened, rule: output_contains, step: remote_download_read, contains: "release binary is disabled",
+       describe: "remote attach to an other-platform host explains that the download is disabled and how to supply a binary"}
     - {id: hardened-version-notice, subject: hardened, rule: output_contains, step: cmd_version, contains: "OpenGuard Offline build of herdr (unofficial",
        describe: "`--version` identifies the build as unofficial"}
 
@@ -287,9 +320,13 @@ profiles:
           - {path: src/remote/attach.rs, line: 2446, note: "download_release_asset"}
           - {path: src/remote/attach.rs, line: 2517, note: "remote_release_asset fetches the manifest"}
         patches: [patches/offline/0005-og-off-04-remote-asset-download.patch]
-        feature_impact: Remote hosts need herdr installed in advance (or HERDR_REMOTE_BINARY pointing at a local file). Same-platform remotes are still seeded from the local binary as upstream does.
-        alternative: Copy this reviewed build to the remote host.
-        verify: []
+        feature_impact: >-
+          herdr --remote keeps working. A Linux host of the client's own platform is still
+          seeded from the local binary, as upstream does. For any other host, point
+          HERDR_REMOTE_BINARY at the OpenGuard build for that host (the Linux binary, or for a
+          Windows host the bundle's herdr-windows-x86_64.zip) or install herdr there first.
+        alternative: HERDR_REMOTE_BINARY=<OpenGuard build for the remote platform> herdr --remote host
+        verify: [original-remote-download-contacts-herdr-dev, hardened-remote-no-egress, hardened-remote-no-egress-windows, hardened-remote-download-refuses]
         static_guards:
           - {file: src/remote/attach.rs, function: remote_release_asset, contains: openguard_offline::disabled}
       - id: OG-OFF-05
@@ -343,3 +380,31 @@ profiles:
           `herdr integration install` edits hook configuration of Claude Code, Codex and
           others. It runs only when the user asks and writes local files; documented, not
           changed.
+
+review:
+  exceptions:
+    # serde_json 1.0.151 is pinned by upstream Cargo.lock (fixed in 1.0.156/1.0.157).
+    # Kept as pinned: the affected code is not reachable in this build.
+    - check: RUSTSEC-2026-0649
+      owner: geniuskey
+      reason: >-
+        Requires serde_json's raw_value feature. cargo tree -e features shows only
+        default, std and alloc enabled for this build, so the RawValue code is not
+        compiled in.
+      scope: herdr 0.9.5, all targets, profile offline
+      expires: "2027-03-19"
+    - check: RUSTSEC-2026-0650
+      owner: geniuskey
+      reason: >-
+        The stack overflow goes through the "$serde_json::private::RawValue" token,
+        which exists only with the raw_value feature; it is not enabled in this build.
+      scope: herdr 0.9.5, all targets, profile offline
+      expires: "2027-03-19"
+    - check: RUSTSEC-2026-0659
+      owner: geniuskey
+      reason: >-
+        Requires deserializing JSON text straight into a map with bool keys. No such
+        type exists in herdr or in its crates that use serde_json (schemars,
+        jsonc-parser, wit-parser, wit-component).
+      scope: herdr 0.9.5, all targets, profile offline
+      expires: "2027-03-19"

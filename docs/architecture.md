@@ -191,6 +191,20 @@ environment (RHEL 8 has Python 3.6 only; Windows has no POSIX tools):
    local ones to the real git. On Linux the shims come first on `PATH`; on
    Windows they also sit next to the program, because Windows looks in the
    program's own directory first.
+   Named `ssh` or `scp`, they make one exception: hosts named
+   `*.og-loopback` are **loopback remotes**. The attempt is still recorded
+   (outcome `loopback_remote`), and the remote command then runs inside the
+   same sandbox the way sshd would run it: through `/bin/sh` (Linux) or
+   `cmd.exe` (Windows, as Windows OpenSSH does), in a separate home directory
+   per host label, with a clean environment and the standard streams passed
+   through; `scp` copies into that home. A label `linux-x86_64` or
+   `linux-aarch64` makes `uname` report that platform instead of the real
+   one (on Windows those commands run in Git for Windows' MSYS `sh`). This lets a scenario exercise SSH features (herdr's `--remote`
+   install and attach) end to end with no network. It is a stand-in, not an
+   sshd: no authentication, host keys or SSH protocol are involved,
+   another platform is only reported, not emulated, and the remote shares
+   the machine's process list (a program that looks for its own running
+   processes on the "remote" will find the local ones).
 2. **System-level records.** Linux: every process runs under `strace -f`
    (`execve`, `connect`, `bind`, `listen`, `sendto`, `sendmsg`), so a direct
    `AF_INET`/`AF_INET6` socket call is caught even from code that uses no

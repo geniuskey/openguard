@@ -21,6 +21,10 @@ $env:HOME = $H; $env:XDG_CONFIG_HOME = "$H\config"; $env:XDG_STATE_HOME = "$H\st
 $env:APPDATA = "$H\appdata"; $env:LOCALAPPDATA = "$H\localappdata"
 $env:PATH = "$SHIMS;$env:PATH"
 $env:OG_OUT = $OUT
+# Loopback SSH remotes live here; set before the server starts, because pane
+# shells (and the herdr --remote clients started in them) inherit its environment.
+# The engine gives a short path (Windows installers on a "remote" hit MAX_PATH otherwise).
+if (-not $env:OG_LOOPBACK_ROOT) { $env:OG_LOOPBACK_ROOT = Join-Path $H "og-loopback" }
 Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber | ConvertTo-Json | Set-Content (Join-Path $OUT "os-release.json")
 
 function Phase([string]$n) { & $OBS phase $n | Out-Null }
@@ -54,7 +58,7 @@ $server = Start-Process -FilePath $BIN -ArgumentList "server" -PassThru -WindowS
 $up = "fail"
 for ($i = 0; $i -lt 60; $i++) {
   $s = & $BIN status server --json 2>&1 | Out-String
-  if ($LASTEXITCODE -eq 0 -and $s -match '"running"') { $up = "pass"; break }
+  if ($LASTEXITCODE -eq 0 -and $s -match '"running"\s*:\s*true') { $up = "pass"; break }
   Start-Sleep -Milliseconds 500
 }
 Check "server_starts" $up "headless server reachable over its local named pipe"
@@ -102,6 +106,99 @@ Phase "cmd-update";    Step "cmd_update" @('update') | Out-Null
 Phase "cmd-manifests"; Step "cmd_manifests" @('server', 'update-agent-manifests') | Out-Null
 Phase "cmd-plugin";    Step "cmd_plugin" @('plugin', 'install', '--yes', 'ogulcancelik/herdr-plugin-examples') | Out-Null
 Phase "cmd-version";   Step "cmd_version" @('--version') | Out-Null
+
+# --- SSH remote attach, against loopback Windows remotes -------------------------
+# The ssh/scp shims answer hosts named *.og-loopback themselves (og-observe
+# loopback.go): the remote command runs on this VM through cmd.exe, as
+# Windows OpenSSH runs it, in that host's own profile directory under
+# OG_LOOPBACK_ROOT and with a clean environment.
+# - remote-download: a host that reports Linux x86_64 (its commands run in
+#   Git for Windows' sh). A loopback Windows host cannot be used here: it
+#   shares this VM's process list, and herdr's search for running herdr.exe
+#   processes of the same user would find the client itself.
+# - remote-override: a Windows host, installed from the package given in
+#   HERDR_REMOTE_BINARY (the bundle's herdr-windows-x86_64.zip), then attached.
+$LOOP = $env:OG_LOOPBACK_ROOT
+# herdr's Windows installer adds its bin directory to the user's PATH in the
+# registry; the subjects share this VM's user, so put the value back afterwards.
+$UserPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+$SSH = Join-Path $SHIMS "ssh.exe"
+$ZIP = Join-Path (Split-Path $BIN) "herdr-windows-x86_64.zip"
+if (-not (Test-Path $ZIP)) {
+  # The original's payload is upstream's extracted package: zip it the same way.
+  $stage = Join-Path $H "pkg-stage"; New-Item -ItemType Directory -Force $stage | Out-Null
+  foreach ($n in "herdr.exe", "conpty", "THIRD-PARTY-NOTICES") { Copy-Item -Recurse (Join-Path (Split-Path $BIN) $n) $stage -ErrorAction SilentlyContinue }
+  $ZIP = Join-Path $H "herdr-windows-x86_64.zip"
+  Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $ZIP -Force
+}
+function RemoteHerdr([string]$label) { Join-Path $LOOP "$label\home\.herdr\packages\standalone\current\herdr.exe" }
+# RStep NAME LABEL @(ARGS) [T]: run the herdr installed on a loopback host, over ssh, in that host's environment.
+function RStep([string]$name, [string]$label, [string[]]$a, [int]$t = 60) {
+  $line = '"' + (RemoteHerdr $label) + '" ' + ($a -join ' ')
+  & $OBS step $name -t $t -- $SSH "$label.og-loopback" $line | Out-Null; return ($LASTEXITCODE -eq 0)
+}
+function TabPane([string]$label) {
+  Step "tab_$label" @('tab', 'create', '--label', $label) | Out-Null
+  return (& $OBS find-key (Join-Path $OUT "steps\tab_$label.out") pane_id 2>$null | Out-String).Trim()
+}
+# Attach NAME PANE HOST [PACKAGE]: start herdr --remote in PANE and approve the install prompt.
+function Attach([string]$name, [string]$pane, [string]$hostName, [string]$package = "") {
+  $set = if ($package) { "`$env:HERDR_REMOTE_BINARY = '$package'; " } else { "" }
+  $line = "Remove-Item Env:HERDR_ENV -ErrorAction SilentlyContinue; $set& '$BIN' --remote $hostName; Write-Output ('OG_ATTACH_' + 'EXIT=' + `$LASTEXITCODE)"
+  Step "${name}_run" @('pane', 'run', $pane, $line) | Out-Null
+  if (-not (Step "${name}_prompt" @('pane', 'wait-output', $pane, '--match', 'Y/n', '--timeout', '60000') 70)) { return $false }
+  Step "${name}_yes" @('pane', 'run', $pane, 'y') | Out-Null
+  return $true
+}
+# The first-run screen is a client setting; skip it so keys reach the remote shell.
+$cfgDir = Join-Path $env:XDG_CONFIG_HOME "herdr"; New-Item -ItemType Directory -Force $cfgDir | Out-Null
+[System.IO.File]::AppendAllText((Join-Path $cfgDir "config.toml"), "`nonboarding = false`n", (New-Object System.Text.UTF8Encoding($false)))
+
+Phase "remote-download"
+# A Linux host without herdr: upstream downloads the release binary for it.
+$DP = TabPane "og-remote-dl"
+if ($DP -and (Attach "remote_download" $DP "linux-x86_64.og-loopback")) {
+  Step "remote_download_wait" @('pane', 'wait-output', $DP, '--match', 'OG_ATTACH_EXIT', '--timeout', '90000') 100 | Out-Null
+}
+Step "remote_download_read" @('pane', 'read', $DP, '--lines', '40') | Out-Null
+
+Phase "remote-override"
+# The same with HERDR_REMOTE_BINARY = the package: no download is needed.
+$OP = TabPane "og-remote"
+$installed = $false; $up = $false
+if ($OP -and (Attach "remote_override" $OP "win.og-loopback" $ZIP)) {
+  # first the install (the package's herdr.exe in place), then the remote server the attach starts
+  for ($i = 0; $i -lt 180 -and -not $installed; $i++) { if (Test-Path (RemoteHerdr "win")) { $installed = $true } else { Start-Sleep -Seconds 1 } }
+  for ($i = 0; $i -lt 90 -and $installed -and -not $up; $i++) {
+    if ((RStep "remote_status" "win" @('status', 'server', '--json') 30) -and ((StepOut "remote_status") -match '"running"\s*:\s*true')) { $up = $true } else { Start-Sleep -Seconds 1 }
+  }
+}
+if ($installed -and $up) {
+  Check "remote_install_override" "pass" "with HERDR_REMOTE_BINARY the package was installed on a Windows SSH host (no download) and its server started"
+} elseif ($installed) {
+  Check "remote_install_override" "fail" "package installed, but the remote server did not start"
+} else {
+  Check "remote_install_override" "fail" "install from HERDR_REMOTE_BINARY (package) did not complete"
+}
+if ($up) {
+  RStep "remote_ws_create" "win" @('workspace', 'create', '--label', 'og-remote-ws') | Out-Null
+  if (Step "remote_view" @('pane', 'wait-output', $OP, '--match', 'og-remote-ws', '--timeout', '60000') 70) {
+    Check "remote_session_view" "pass" "workspace created on the remote server is shown by the attached local client"
+  } else { Check "remote_session_view" "fail" "remote workspace not shown in the attached client" }
+  RStep "remote_pane_list" "win" @('pane', 'list') | Out-Null
+  # the first pane listed is the root pane of the first workspace, the one the client shows
+  $RPANE = [regex]::Match([string](StepOut "remote_pane_list"), '"pane_id"\s*:\s*"([^"]+)"').Groups[1].Value
+  Step "remote_input_run" @('pane', 'run', $OP, "Write-Output ('OG_REMOTE_' + (6*7))") | Out-Null
+  if ($RPANE -and (RStep "remote_input" "win" @('pane', 'wait-output', $RPANE, '--match', 'OG_REMOTE_42', '--timeout', '60000') 70)) {
+    Check "remote_input" "pass" "command typed into the local client ran in a shell on the remote"
+  } else { Check "remote_input" "fail" "command typed into the local client did not reach the remote shell" }
+} else {
+  Check "remote_session_view" "fail" "not reached: remote server not running"
+  Check "remote_input" "fail" "not reached: remote server not running"
+}
+Step "remote_override_read" @('pane', 'read', $OP, '--lines', '40') | Out-Null
+RStep "remote_server_stop" "win" @('server', 'stop') 30 | Out-Null
+[Environment]::SetEnvironmentVariable('Path', $UserPath, 'User')
 
 # --- shutdown -----------------------------------------------------------------
 Phase "shutdown"

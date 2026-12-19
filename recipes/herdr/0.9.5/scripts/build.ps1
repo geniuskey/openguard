@@ -99,6 +99,17 @@ $doc = [ordered]@{ architecture = "x86_64"; files = $sorted; package = $spec.pac
 $json = ($doc | ConvertTo-Json -Depth 5).Replace("`r`n", "`n")
 [System.IO.File]::WriteAllText((Join-Path $out "conpty\herdr-conpty.json"), $json + "`n")
 
+# --- the package upstream releases as herdr-windows-x86_64.zip --------------
+# herdr --remote installs a Windows host from this package (HERDR_REMOTE_BINARY
+# offline). Upstream's own archiver checks the layout and writes the zip.
+$stage = Join-Path $work "package-stage"
+New-Item -ItemType Directory -Force $stage | Out-Null
+Copy-Item (Join-Path $out "herdr.exe") $stage
+Copy-Item -Recurse (Join-Path $out "conpty") $stage
+Copy-Item -Recurse (Join-Path $out "THIRD-PARTY-NOTICES") $stage
+& python (Join-Path $src "scripts\package_windows_conpty.py") archive --stage-dir $stage --output (Join-Path $out "herdr-windows-x86_64.zip")
+if ($LASTEXITCODE -ne 0) { throw "package_windows_conpty.py archive failed ($LASTEXITCODE)" }
+
 if ($env:OG_RUN_TESTS -eq "1") {
   $ErrorActionPreference = "Continue"
   & $cargo test --release --locked --offline --target $triple -j $jobs -- --test-threads 4 update:: detect::manifest_update remote:: cli::plugin app::tests build_info *> (Join-Path $out "unit-tests.txt")

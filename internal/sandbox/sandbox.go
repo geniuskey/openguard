@@ -31,18 +31,22 @@ type Mount struct {
 
 // Spec describes one container run.
 type Spec struct {
-	Name       string
-	Image      string
-	Command    []string
-	Env        map[string]string
-	Mounts     []Mount
-	Network    bool   // false = --network none
-	User       string // default 1000:1000
-	Memory     string // default 2g
-	CPUs       string // default 2
-	PIDs       int    // default 512
-	TmpfsSize  string // default 1g
-	TmpfsExec  bool
+	Name      string
+	Image     string
+	Command   []string
+	Env       map[string]string
+	Mounts    []Mount
+	Network   bool   // false = --network none
+	User      string // default 1000:1000
+	Memory    string // default 2g
+	CPUs      string // default 2
+	PIDs      int    // default 512
+	TmpfsSize string // default 1g
+	TmpfsExec bool
+	// ExecTmpfs, if set, mounts one more tmpfs at this path that allows
+	// executing files (for example a loopback remote's installed program)
+	// while /tmp stays noexec.
+	ExecTmpfs  string
 	WritableFS bool // default read-only rootfs
 	Timeout    time.Duration
 	Workdir    string
@@ -106,6 +110,9 @@ func (s Spec) Args() []string {
 		"--user", user,
 		"--tmpfs", "/tmp:" + tmpOpts,
 		"--label", "openguard=1",
+	}
+	if s.ExecTmpfs != "" {
+		args = append(args, "--tmpfs", s.ExecTmpfs+":rw,nosuid,nodev,exec,mode=1777,size="+tmp)
 	}
 	if s.Name != "" {
 		args = append(args, "--name", s.Name)
