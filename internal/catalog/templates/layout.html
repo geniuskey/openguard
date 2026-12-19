@@ -6,20 +6,24 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>{{.Title}} · OpenGuard Catalog</title>
+<meta name="description" content="Pinned, analysed and rebuilt open-source binaries, each with the full record of what was checked, changed and observed.">
+<link rel="icon" href="{{.Root}}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{{.Root}}style.css">{{if .Canonical}}
 <link rel="canonical" href="{{.Canonical}}">{{end}}
 </head>
 <body>
-<header class="top"><a class="brand" href="{{.Home}}">OpenGuard <span>Catalog</span></a>
-<p class="tag">Inspect before you trust. Harden before you distribute.</p></header>
-<main>
+<header class="top"><div class="wrap">
+<a class="brand" href="{{.Home}}"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 4.5 6.8v8.4c0 7.2 4.9 12.4 11.5 14.3 6.6-1.9 11.5-7.1 11.5-14.3V6.8z"/><path class="tick" d="m10.5 16 3.8 3.8 7.4-7.6"/></svg>OpenGuard <span>Catalog</span></a>
+<nav><a href="{{.Home}}">Builds</a><a href="{{repo}}">Source</a><a href="{{repo}}/releases">Releases</a></nav>
+</div></header>
+<main class="wrap">
 {{end}}
 {{define "foot"}}
 </main>
-<footer>
+<footer><div class="wrap">
 <p>OpenGuard records how a specific file was analysed, changed and built, and what remains unknown. Nothing here certifies software as safe or free of vulnerabilities, and profiles are not security grades. Builds listed here are not official releases of the upstream projects.</p>
-<p>Static page: no scripts, no external resources, no tracking. Generated {{.}}.</p>
-</footer>
+<p>Static page: no scripts, no external resources, no tracking. Generated {{.}}. · <a href="{{repo}}">github.com/geniuskey/openguard</a></p>
+</div></footer>
 </body>
 </html>
 {{end}}

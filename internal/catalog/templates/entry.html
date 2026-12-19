@@ -1,70 +1,88 @@
-{{template "head" (head .R.Program "../" (canon (page (printf "entries/%s" .E.ID))))}}{{$r := .R}}
-<p class="crumb"><a href="{{home "../"}}">Catalog</a> / {{.E.ID}}</p>
-<h1>{{$r.Program}} {{$r.Upstream.Version}} <small>{{$r.Profile.Title}} · {{$r.Platform}}</small></h1>
+{{template "head" (head (printf "%s %s %s %s" .R.Program .R.Upstream.Version .R.Profile.Title .R.Platform) "../" (canon (page (printf "entries/%s" .E.ID))))}}{{$r := .R}}
+<p class="crumb"><a href="{{home "../"}}">Builds</a> <span>/</span> {{$r.Program}} {{$r.Upstream.Version}} <span>/</span> {{$r.Platform}}</p>
+<div class="title">
+<h1>{{$r.Program}} {{$r.Upstream.Version}}</h1>
+<p><span class="badge profile">{{$r.Profile.Title}}</span> <span class="plat">{{$r.Platform}}</span> <span class="muted">· {{$r.Distribution}}, not an official {{$r.Program}} release</span></p>
+</div>
 
 <section class="status st-{{$r.Status}}">
-<p><span class="badge b-{{$r.Status}}">{{statusLabel $r.Status}}</span>
+<div class="status-main">
+<p class="badges"><span class="badge b-{{$r.Status}}">{{statusLabel $r.Status}}</span>
 <span class="badge g-{{$r.Gate.Status}}">gate: {{$r.Gate.Status}}</span>
 {{if .E.Expired}}<span class="badge b-revoked">re-review overdue since {{$r.ReviewBy}}</span>{{else if $r.ReviewBy}}<span class="badge">re-review due {{$r.ReviewBy}}</span>{{end}}</p>
-{{if $r.StatusNote}}<p>{{$r.StatusNote}}</p>{{end}}
-{{if $r.Download}}<p><strong>Download:</strong> <a href="{{$r.Download.URL}}">{{base $r.Download.URL}}</a> — sha256 <code>{{$r.Download.SHA256}}</code></p>
-{{else}}<p><strong>No binary is published for this entry.</strong> Binaries are linked only after a recorded human review of the report, the patches, the licences and the use of names.</p>{{end}}
+{{if $r.StatusNote}}<p class="note">{{$r.StatusNote}}</p>{{end}}
 <details><summary>Why the gate is {{$r.Gate.Status}} ({{len $r.Gate.Reasons}})</summary><ul>{{range $r.Gate.Reasons}}<li>{{.}}</li>{{end}}</ul></details>
+</div>
+<div class="status-dl">
+{{if $r.Download}}<a class="btn" href="{{$r.Download.URL}}">Download <small>release {{base $r.Download.URL}}</small></a>
+<p class="small">sha256 of the program</p><code class="hash">{{$r.Download.SHA256}}</code>
+{{else}}<p><strong>No binary is published for this entry.</strong></p><p class="small">Binaries are linked only after a recorded human review of the report, the patches, the licences and the use of names.</p>{{end}}
+</div>
 </section>
+
+<div class="stats">
+<div><b>{{applied $r}}<small>/{{len $r.Policies}}</small></b><span>policy items applied</span></div>
+<div><b>{{held $r}}<small>/{{len $r.Expectations}}</small></b><span>network expectations held</span></div>
+<div><b>{{observed $r}}<small>/{{len $r.Environments}}</small></b><span>environments observed</span></div>
+<div><b>{{len $r.Checks}}</b><span>checks recorded</span></div>
+</div>
+
+<nav class="toc">{{if .Usage}}<a href="#usage">Usage</a>{{end}}<a href="#changes">Changes</a><a href="#comparison">Original vs. build</a><a href="#environments">Environments</a><a href="#network">Network</a><a href="#checks">Checks</a><a href="#facts">Facts &amp; files</a><a href="#limitations">Limitations</a></nav>
 
 <p class="disclaimer">{{$r.Disclaimer}}</p>
 {{with .Usage}}
-<h2>{{.Title}}</h2>
+<h2 id="usage">{{.Title}}</h2>
 {{range .Sections}}<h3>{{.Title}}</h3>
 <p>{{.Text}}</p>
 {{if .Code}}<pre><code>{{.Code}}</code></pre>{{end}}
 {{end}}{{end}}
 
-<h2>Facts</h2>
-<table class="kv">
+<h2 id="changes">What this build changes</h2>
+<p>{{$r.Profile.Description}}</p>
+<div class="scroll"><table class="list">
+<thead><tr><th>ID</th><th>Item</th><th>Status</th><th>Static</th><th>Dynamic</th></tr></thead>
+<tbody>{{range $r.Policies}}<tr><td class="nowrap"><code>{{.ID}}</code></td><td>{{.Title}}<div class="small">{{.Reason}}{{if .FeatureImpact}}<br><em>Impact:</em> {{.FeatureImpact}}{{end}}</div></td><td><span class="badge p-{{.Status}}">{{.Status}}</span></td><td>{{.StaticCheck}}</td><td>{{.DynamicCheck}}</td></tr>{{end}}</tbody>
+</table></div>
+{{if $r.Profile.Constraints}}<h3>Constraints</h3><ul>{{range $r.Profile.Constraints}}<li>{{.}}</li>{{end}}</ul>{{end}}
+
+<h2 id="comparison">Original vs. this build</h2>
+<p class="small">Highlighted rows differ between the upstream release and this build.</p>
+<div class="scroll"><table class="list cmp">
+<thead><tr><th>Aspect</th><th>Original</th><th>This build</th></tr></thead>
+<tbody>{{range $r.Comparison}}<tr{{if .Changed}} class="changed"{{end}}><td>{{.Aspect}}</td><td>{{.Original}}</td><td>{{.Hardened}}</td></tr>{{end}}</tbody>
+</table></div>
+
+<h2 id="environments">Where it was run</h2>
+<div class="scroll"><table class="list">
+<thead><tr><th>Environment</th><th>Kind</th><th>Subjects</th><th>Status</th></tr></thead>
+<tbody>{{range $r.Environments}}<tr><td><code>{{.ID}}</code><div class="small">{{.Description}}{{if .Primary}} — primary: the upstream build was observed here too{{end}}{{if .Error}}<br>{{.Error}}{{end}}</div></td><td>{{.Kind}}</td><td>{{range .Subjects}}{{.}} {{end}}</td><td><span class="badge x-{{.Status}}">{{.Status}}</span></td></tr>{{else}}<tr><td colspan="4">No environment information in this record.</td></tr>{{end}}</tbody>
+</table></div>
+
+<h2 id="network">Network expectations</h2>
+<div class="scroll"><table class="list">
+<thead><tr><th>Expectation</th><th>Subject</th><th>Environment</th><th>Status</th><th class="num">Attempts</th></tr></thead>
+<tbody>{{range $r.Expectations}}<tr><td><code>{{.ID}}</code><div class="small">{{.Describe}}</div></td><td>{{.Subject}}</td><td>{{.Environment}}</td><td><span class="badge x-{{.Status}}">{{.Status}}</span></td><td class="num">{{.Count}}</td></tr>{{end}}</tbody>
+</table></div>
+
+<h2 id="checks">Checks</h2>
+<p class="counts">{{range $k, $v := $r.Counts}}<span class="{{resultClass $k}}">{{$k}} <b>{{$v}}</b></span>{{end}}</p>
+<div class="scroll"><table class="list">
+<thead><tr><th>Check</th><th>Subject</th><th>Result</th><th>Severity</th><th>Summary</th></tr></thead>
+<tbody>{{range $r.Checks}}<tr><td><code>{{.ID}}</code><div class="small">{{.Title}}</div></td><td>{{.Subject}}</td><td class="{{resultClass .Result}} nowrap">{{.Result}}</td><td>{{.Severity}}</td><td class="small">{{.Summary}}</td></tr>{{end}}</tbody>
+</table></div>
+
+<h2 id="facts">Facts &amp; files</h2>
+<div class="scroll"><table class="kv">
 <tr><th>Build name</th><td>{{$r.Distribution}} (not an official {{$r.Program}} release)</td></tr>
 <tr><th>Upstream</th><td><a href="{{$r.Upstream.Repo}}">{{$r.Upstream.Repo}}</a> tag <code>{{$r.Upstream.Tag}}</code> → commit <code>{{$r.Upstream.Commit}}</code> (tag signature: {{$r.Upstream.TagSignature}})</td></tr>
 <tr><th>Licence</th><td>{{$r.Upstream.License}}</td></tr>
 {{range $r.Artifacts}}<tr><th>{{if eq .Role "hardened_build"}}This build{{else if eq .Role "shipped_with_build"}}Shipped with it{{else}}Upstream asset{{end}}</th><td><code>{{.Name}}</code> {{.Size}} bytes<br><code class="hash">{{.SHA256}}</code></td></tr>{{end}}
 <tr><th>Analysed</th><td>{{$r.AnalysedAt}} · run <code>{{$r.RunID}}</code> · {{$r.Engine}}</td></tr>
-<tr><th>Reports</th><td>{{range $k, $v := $r.Reports}}<a href="../{{$v}}">{{$k}}</a> {{end}}</td></tr>
-</table>
+<tr><th>Reports</th><td class="files">{{range $k, $v := $r.Reports}}<a href="../{{$v}}">{{$k}}</a>{{end}}</td></tr>
+</table></div>
 
-<h2>What this build changes</h2>
-<p>{{$r.Profile.Description}}</p>
-<table class="list">
-<thead><tr><th>ID</th><th>Item</th><th>Status</th><th>Static</th><th>Dynamic</th></tr></thead>
-<tbody>{{range $r.Policies}}<tr><td>{{.ID}}</td><td>{{.Title}}<div class="small">{{.Reason}}{{if .FeatureImpact}}<br><em>Impact:</em> {{.FeatureImpact}}{{end}}</div></td><td><span class="badge p-{{.Status}}">{{.Status}}</span></td><td>{{.StaticCheck}}</td><td>{{.DynamicCheck}}</td></tr>{{end}}</tbody>
-</table>
-{{if $r.Profile.Constraints}}<h3>Constraints</h3><ul>{{range $r.Profile.Constraints}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<h2 id="limitations">Limitations</h2>
+<ul class="limits">{{range $r.Limitations}}<li>{{.}}</li>{{end}}</ul>
 
-<h2>Original vs. this build</h2>
-<table class="list cmp">
-<thead><tr><th>Aspect</th><th>Original</th><th>This build</th></tr></thead>
-<tbody>{{range $r.Comparison}}<tr{{if .Changed}} class="changed"{{end}}><td>{{.Aspect}}</td><td>{{.Original}}</td><td>{{.Hardened}}</td></tr>{{end}}</tbody>
-</table>
-
-<h2>Where it was run</h2>
-<table class="list">
-<thead><tr><th>Environment</th><th>Kind</th><th>Subjects</th><th>Status</th></tr></thead>
-<tbody>{{range $r.Environments}}<tr><td>{{.ID}}<div class="small">{{.Description}}{{if .Primary}} — primary: the upstream build was observed here too{{end}}{{if .Error}}<br>{{.Error}}{{end}}</div></td><td>{{.Kind}}</td><td>{{range .Subjects}}{{.}} {{end}}</td><td><span class="badge x-{{.Status}}">{{.Status}}</span></td></tr>{{else}}<tr><td colspan="4">No environment information in this record.</td></tr>{{end}}</tbody>
-</table>
-
-<h2>Network expectations</h2>
-<table class="list">
-<thead><tr><th>Expectation</th><th>Subject</th><th>Environment</th><th>Status</th><th>Attempts</th></tr></thead>
-<tbody>{{range $r.Expectations}}<tr><td>{{.ID}}<div class="small">{{.Describe}}</div></td><td>{{.Subject}}</td><td>{{.Environment}}</td><td><span class="badge x-{{.Status}}">{{.Status}}</span></td><td>{{.Count}}</td></tr>{{end}}</tbody>
-</table>
-
-<h2>Checks</h2>
-<p class="small">{{range $k, $v := $r.Counts}}{{$k}}: {{$v}} · {{end}}</p>
-<table class="list">
-<thead><tr><th>Check</th><th>Subject</th><th>Result</th><th>Severity</th><th>Summary</th></tr></thead>
-<tbody>{{range $r.Checks}}<tr><td><code>{{.ID}}</code><div class="small">{{.Title}}</div></td><td>{{.Subject}}</td><td class="{{resultClass .Result}}">{{.Result}}</td><td>{{.Severity}}</td><td class="small">{{.Summary}}</td></tr>{{end}}</tbody>
-</table>
-
-<h2>Limitations</h2>
-<ul class="small">{{range $r.Limitations}}<li>{{.}}</li>{{end}}</ul>
-
-{{if gt (len .E.History) 1}}<h2>History</h2><ul>{{range .E.History}}<li><code>{{.RunID}}</code> — {{statusLabel .Status}}, gate {{.Gate.Status}}</li>{{end}}</ul>{{end}}
+{{if gt (len .E.History) 1}}<h2 id="history">History</h2><ul class="history">{{range .E.History}}<li><code>{{.RunID}}</code> — {{statusLabel .Status}}, gate {{.Gate.Status}}</li>{{end}}</ul>{{end}}
 {{template "foot" .Generated}}

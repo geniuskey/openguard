@@ -24,8 +24,10 @@ import (
 
 const RecordSchema = "openguard.catalog-record/v2"
 
-//go:embed templates/*.html templates/*.css
+//go:embed templates/*.html templates/*.css templates/*.svg
 var templates embed.FS
+
+const repoURL = "https://github.com/geniuskey/openguard"
 
 type Record struct {
 	Schema    string                  `json:"schema"`
@@ -241,7 +243,52 @@ func applyReview(catalogDir string, r *Record) {
 	}
 }
 
-// Build renders the static site.
+// Group is the entries of one program version and profile, shown together
+// on the index page (one row per platform).
+type Group struct {
+	Program  string
+	Version  string
+	Commit   string
+	Repo     string
+	License  string
+	Profile  pipeline.ReportProfile
+	Entries  []Entry
+	Download string // release page, when every listed build links the same one
+}
+
+func groupEntries(entries []Entry) []Group {
+	var groups []Group
+	idx := map[string]int{}
+	for _, e := range entries {
+		r := e.Latest
+		key := r.ProgramID + "\x00" + r.Upstream.Version + "\x00" + r.Profile.ID
+		i, ok := idx[key]
+		if !ok {
+			i = len(groups)
+			idx[key] = i
+			groups = append(groups, Group{Program: r.Program, Version: r.Upstream.Version, Commit: r.Upstream.Commit,
+				Repo: r.Upstream.Repo, License: r.Upstream.License, Profile: r.Profile})
+		}
+		groups[i].Entries = append(groups[i].Entries, e)
+	}
+	for i := range groups {
+		dl := ""
+		for j, e := range groups[i].Entries {
+			u := ""
+			if e.Latest.Download != nil {
+				u = e.Latest.Download.URL
+			}
+			if j == 0 {
+				dl = u
+			} else if u != dl {
+				dl = ""
+			}
+		}
+		groups[i].Download = dl
+	}
+	return groups
+}
+
 // Build renders the static site. baseURL (e.g. https://openguard.euiyun.com)
 // is optional; when set, canonical links, /sitemap.xml and /robots.txt are
 // written as well.
@@ -290,6 +337,34 @@ func Build(catalogDir, outDir, baseURL string) error {
 		},
 		"page": page,
 		"home": home,
+		"repo": func() string { return repoURL },
+		"applied": func(r Record) int {
+			n := 0
+			for _, p := range r.Policies {
+				if p.Status == "applied" {
+					n++
+				}
+			}
+			return n
+		},
+		"held": func(r Record) int {
+			n := 0
+			for _, x := range r.Expectations {
+				if x.Status == "held" {
+					n++
+				}
+			}
+			return n
+		},
+		"observed": func(r Record) int {
+			n := 0
+			for _, x := range r.Environments {
+				if x.Status == "observed" {
+					n++
+				}
+			}
+			return n
+		},
 		"canon": func(path string) string {
 			if baseURL == "" {
 				return ""
@@ -306,6 +381,8 @@ func Build(catalogDir, outDir, baseURL string) error {
 		return err
 	}
 	_ = os.WriteFile(filepath.Join(outDir, "style.css"), css, 0o644)
+	icon, _ := templates.ReadFile("templates/favicon.svg")
+	_ = os.WriteFile(filepath.Join(outDir, "favicon.svg"), icon, 0o644)
 	render := func(name, file string, data any) error {
 		var b bytes.Buffer
 		if err := t.ExecuteTemplate(&b, name, data); err != nil {
@@ -314,7 +391,7 @@ func Build(catalogDir, outDir, baseURL string) error {
 		return fsutil.WriteFile(filepath.Join(outDir, file), b.Bytes())
 	}
 	gen := time.Now().UTC().Format(time.RFC3339)
-	if err := render("index.html", "index.html", map[string]any{"Entries": entries, "Generated": gen}); err != nil {
+	if err := render("index.html", "index.html", map[string]any{"Groups": groupEntries(entries), "Generated": gen}); err != nil {
 		return err
 	}
 	for _, e := range entries {
