@@ -16,6 +16,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -143,6 +144,10 @@ func (s Spec) Args() []string {
 		opt := fmt.Sprintf("type=bind,src=%s,dst=%s", m.Source, m.Target)
 		if m.ReadOnly {
 			opt += ",readonly"
+		} else if st, err := os.Stat(m.Source); err == nil && st.IsDir() {
+			// The container user (uid 1000) is not the host user on every
+			// Linux host: writable work directories must be writable for it.
+			_ = os.Chmod(m.Source, 0o777)
 		}
 		args = append(args, "--mount", opt)
 	}
@@ -343,5 +348,8 @@ func WriterOrDiscard(w io.Writer) io.Writer {
 
 // OpenLog opens (appends) a log file.
 func OpenLog(path string) (*os.File, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
 	return os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 }

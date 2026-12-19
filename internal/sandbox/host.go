@@ -54,8 +54,10 @@ func RunHost(ctx context.Context, s HostSpec) (Record, error) {
 	}
 	cmd.Env = env
 	tail := &limitedBuffer{buf: &bytes.Buffer{}, max: 64 << 10}
-	cmd.Stdout = io.MultiWriter(WriterOrDiscard(s.Stdout), tail)
-	cmd.Stderr = io.MultiWriter(WriterOrDiscard(s.Stderr), tail)
+	// A log that cannot be written must not stop the process or hide its
+	// output: the tail is always kept.
+	cmd.Stdout = io.MultiWriter(tail, tolerant{WriterOrDiscard(s.Stdout)})
+	cmd.Stderr = io.MultiWriter(tail, tolerant{WriterOrDiscard(s.Stderr)})
 	start := time.Now()
 	err := cmd.Run()
 	rec.Duration = time.Since(start).Round(time.Second).String()
@@ -99,4 +101,14 @@ func ScrubEnv(env []string) []string {
 		out = append(out, kv)
 	}
 	return out
+}
+
+// tolerant ignores write errors of the wrapped writer.
+type tolerant struct{ w io.Writer }
+
+func (t tolerant) Write(p []byte) (int, error) {
+	if t.w != nil {
+		_, _ = t.w.Write(p)
+	}
+	return len(p), nil
 }
