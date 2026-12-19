@@ -105,8 +105,8 @@ Binaries are published only as GitHub releases of this repository (tags like
    (see [catalog/README.md](catalog/README.md)).
 3. Run the **Release** workflow with the Pipeline run ID and the tag. It
    checks the run, every bundle's checksums, attestation, gate and review
-   file, then waits for approval in the `release` environment before it
-   signs the archives and creates the release (a draft by default).
+   file, then signs the archives and creates the release as a draft.
+   A person checks the draft and publishes it.
 4. Rebuild and deploy the catalog so the entries show the download link.
 
 ## How it works

@@ -10,9 +10,11 @@
 #   - main holds a review file catalog/reviews/<entry>/<run-id>.yaml for
 #     every bundle with decision: approved, and its download_url names this
 #     release.
-# The publish job runs in the "release" environment, which needs a
-# maintainer's approval, and is the only job with write access. By default it
-# creates a draft release that a person then publishes.
+# The publish job is the only job with write access; it runs in the
+# "release" environment, limited to main. The human decisions are the review
+# files and publishing the release: by default it creates a draft that a
+# person checks and publishes. (Add required reviewers to the environment
+# once more people have write access.)
 name: Release
 on:
   workflow_dispatch:
