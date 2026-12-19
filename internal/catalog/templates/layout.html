@@ -1,0 +1,25 @@
+{{define "head"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>{{.Title}} · OpenGuard Catalog</title>
+<link rel="stylesheet" href="{{.Root}}style.css">{{if .Canonical}}
+<link rel="canonical" href="{{.Canonical}}">{{end}}
+</head>
+<body>
+<header class="top"><a class="brand" href="{{.Root}}index.html">OpenGuard <span>Catalog</span></a>
+<p class="tag">Inspect before you trust. Harden before you distribute.</p></header>
+<main>
+{{end}}
+{{define "foot"}}
+</main>
+<footer>
+<p>OpenGuard records how a specific file was analysed, changed and built, and what remains unknown. Nothing here certifies software as safe or free of vulnerabilities, and profiles are not security grades. Builds listed here are not official releases of the upstream projects.</p>
+<p>Static page: no scripts, no external resources, no tracking. Generated {{.}}.</p>
+</footer>
+</body>
+</html>
+{{end}}

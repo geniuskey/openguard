@@ -1,0 +1,1267 @@
+{
+  "schema": "openguard.network-report/v1",
+  "generated": "2026-12-19T01:37:21Z",
+  "program": "Herdr 0.9.5 (linux/aarch64)",
+  "profile": "offline",
+  "declared_policy": {
+    "external": [],
+    "internal": [],
+    "local": [
+      "unix-domain sockets herdr.sock and herdr-client.sock in the herdr config directory (client/server and API)"
+    ],
+    "user_initiated": [
+      "ssh to the host given with --remote (remote attach); no binary download",
+      "git, run by herdr for local repository status and worktrees (local operations)",
+      "browser opened via xdg-open/open for a link the user clicks"
+    ]
+  },
+  "subjects": {
+    "hardened": {
+      "subject": "hardened",
+      "binary_sha256": "038cd8a18f76ceb8c08865de60abadb221f3f68e4b7eae0394d2b623dff4f0ef",
+      "image": "openguard/observer:481c1c027f44@sha256:bc78f18998ba0610929eca395387ad307b914bf390bd2ede215960c5c4c199dc",
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by recording shims; git network subcommands refused, local ones forwarded",
+        "idle": "45s with no input after startup",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "phases": [
+        {
+          "phase": "startup",
+          "time": "2026-12-19T01:36:30.206387334Z"
+        },
+        {
+          "phase": "idle",
+          "time": "2026-12-19T01:36:35.236904003Z"
+        },
+        {
+          "phase": "functional",
+          "time": "2026-12-19T01:37:20.257362635Z"
+        },
+        {
+          "phase": "workload",
+          "time": "2026-12-19T01:37:20.972021011Z"
+        },
+        {
+          "phase": "cmd-update",
+          "time": "2026-12-19T01:37:21.148478011Z"
+        },
+        {
+          "phase": "cmd-manifests",
+          "time": "2026-12-19T01:37:21.166566678Z"
+        },
+        {
+          "phase": "cmd-plugin",
+          "time": "2026-12-19T01:37:21.182605303Z"
+        },
+        {
+          "phase": "cmd-version",
+          "time": "2026-12-19T01:37:21.199500636Z"
+        },
+        {
+          "phase": "shutdown",
+          "time": "2026-12-19T01:37:21.217214219Z"
+        },
+        {
+          "phase": "done",
+          "time": "2026-12-19T01:37:21.523979969Z"
+        }
+      ],
+      "egress_attempts": [
+        {
+          "time": "2026-12-19T01:37:21.140298Z",
+          "tool": "curl",
+          "argv": [
+            "-s",
+            "https://workload-probe.openguard.invalid/"
+          ],
+          "phase": "workload",
+          "trigger": "workload",
+          "origin": "workload",
+          "parent": "/usr/bin/bash",
+          "destination": "https://workload-probe.openguard.invalid/",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 61,
+              "exe": "/usr/bin/bash",
+              "argv": [
+                "/bin/bash"
+              ]
+            },
+            {
+              "pid": 18,
+              "exe": "/og/bin/herdr",
+              "argv": [
+                "/og/bin/herdr",
+                "server"
+              ]
+            },
+            {
+              "pid": 13,
+              "exe": "/usr/bin/strace",
+              "argv": [
+                "strace",
+                "-f",
+                "-tt",
+                "-qq",
+                "-s",
+                "256"
+              ]
+            },
+            {
+              "pid": 7,
+              "exe": "/usr/bin/bash",
+              "argv": [
+                "/bin/bash",
+                "/og/scenario.sh"
+              ]
+            }
+          ]
+        }
+      ],
+      "ip_socket_syscalls": null,
+      "unix_listeners": [
+        {
+          "log": "server.log",
+          "pid": 18,
+          "exe": "/og/bin/herdr",
+          "time": "01:36:30.213869",
+          "call": "bind",
+          "family": "AF_UNIX",
+          "address": "/tmp/home/.config/herdr/herdr.sock",
+          "result": "0"
+        },
+        {
+          "log": "server.log",
+          "pid": 18,
+          "exe": "/og/bin/herdr",
+          "time": "01:36:30.433379",
+          "call": "bind",
+          "family": "AF_UNIX",
+          "address": "/tmp/home/.config/herdr/herdr-client.sock",
+          "result": "0"
+        }
+      ],
+      "ip_listeners": null,
+      "spawned_executables": {
+        "/bin/bash": 3,
+        "/og/bin/herdr": 18,
+        "/opt/og/shims/curl": 1
+      },
+      "functional": [
+        {
+          "check": "server_starts",
+          "result": "pass",
+          "detail": "headless server reachable over its local socket"
+        },
+        {
+          "check": "status_json",
+          "result": "pass",
+          "detail": "herdr status server --json"
+        },
+        {
+          "check": "workspace_create",
+          "result": "pass",
+          "detail": "workspace created"
+        },
+        {
+          "check": "workspace_list",
+          "result": "pass",
+          "detail": "label visible in list"
+        },
+        {
+          "check": "pane_command_output",
+          "result": "pass",
+          "detail": "shell in pane ran a command and its output was read back"
+        },
+        {
+          "check": "pane_split",
+          "result": "pass",
+          "detail": "pane split"
+        },
+        {
+          "check": "tab_create",
+          "result": "pass",
+          "detail": "tab created"
+        },
+        {
+          "check": "config_check",
+          "result": "pass",
+          "detail": "config check"
+        }
+      ],
+      "steps": [
+        {
+          "step": "status",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:37:20.257914760Z",
+          "end": "2026-12-19T01:37:20.386367844Z",
+          "argv": [
+            "status",
+            "server",
+            "--json"
+          ]
+        },
+        {
+          "step": "ws_create",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:37:20.404114511Z",
+          "end": "2026-12-19T01:37:20.433874344Z",
+          "argv": [
+            "workspace",
+            "create",
+            "--cwd",
+            "/tmp/work",
+            "--label",
+            "og-functional"
+          ]
+        },
+        {
+          "step": "ws_list",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:37:20.451349511Z",
+          "end": "2026-12-19T01:37:20.466392719Z",
+          "argv": [
+            "workspace",
+            "list"
+          ]
+        },
+        {
+          "step": "pane_list",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:37:20.484011177Z",
+          "end": "2026-12-19T01:37:20.499278386Z",
+          "argv": [
+            "pane",
+            "list"
+          ]
+        },
+        {
+          "step": "pane_run",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:37:20.517324469Z",
+          "end": "2026-12-19T01:37:20.649902761Z",
+          "argv": [
+            "pane",
+            "run",
+            "w1:p1",
+            "echo OG_FUNCTIONAL_$((6*7))"
+          ]
+        },
+        {
+          "step": "pane_wait",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:37:20.659686177Z",
+          "end": "2026-12-19T01:37:20.794441302Z",
+          "argv": [
+            "pane",
+            "wait-output",
+            "w1:p1",
+            "--match",
+            "OG_FUNCTIONAL_42",
+            "--timeout",
+            "15000"
+          ]
+        },
+        {
+          "step": "pane_read",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:37:20.813852719Z",
+          "end": "2026-12-19T01:37:20.835083219Z",
+          "argv": [
+            "pane",
+            "read",
+            "w1:p1",
+            "--lines",
+            "20"
+          ]
+        },
+        {
+          "step": "pane_split",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:37:20.844826427Z",
+          "end": "2026-12-19T01:37:20.879665469Z",
+          "argv": [
+            "pane",
+            "split",
+            "w1:p1",
+            "--direction",
+            "right"
+          ]
+        },
+        {
+          "step": "tab_create",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:37:20.897508261Z",
+          "end": "2026-12-19T01:37:20.925941136Z",
+          "argv": [
+            "tab",
+            "create",
+            "--label",
+            "og-tab"
+          ]
+        },
+        {
+          "step": "config_check",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:37:20.944961636Z",
+          "end": "2026-12-19T01:37:20.953253802Z",
+          "argv": [
+            "config",
+            "check"
+          ]
+        },
+        {
+          "step": "workload_probe",
+          "phase": "workload",
+          "rc": 0,
+          "start": "2026-12-19T01:37:20.972852011Z",
+          "end": "2026-12-19T01:37:21.101131136Z",
+          "argv": [
+            "pane",
+            "run",
+            "w1:p1",
+            "curl -s https://workload-probe.openguard.invalid/ ; echo OG_WORKLOAD_DONE"
+          ]
+        },
+        {
+          "step": "workload_wait",
+          "phase": "workload",
+          "rc": 0,
+          "start": "2026-12-19T01:37:21.111058594Z",
+          "end": "2026-12-19T01:37:21.139183886Z",
+          "argv": [
+            "pane",
+            "wait-output",
+            "w1:p1",
+            "--match",
+            "OG_WORKLOAD_DONE",
+            "--timeout",
+            "15000"
+          ]
+        },
+        {
+          "step": "cmd_update",
+          "phase": "cmd-update",
+          "rc": 1,
+          "start": "2026-12-19T01:37:21.149070886Z",
+          "end": "2026-12-19T01:37:21.157044178Z",
+          "argv": [
+            "update"
+          ]
+        },
+        {
+          "step": "cmd_manifests",
+          "phase": "cmd-manifests",
+          "rc": 1,
+          "start": "2026-12-19T01:37:21.167102136Z",
+          "end": "2026-12-19T01:37:21.173360136Z",
+          "argv": [
+            "server",
+            "update-agent-manifests"
+          ]
+        },
+        {
+          "step": "cmd_plugin",
+          "phase": "cmd-plugin",
+          "rc": 1,
+          "start": "2026-12-19T01:37:21.183181136Z",
+          "end": "2026-12-19T01:37:21.189634303Z",
+          "argv": [
+            "plugin",
+            "install",
+            "--yes",
+            "ogulcancelik/herdr-plugin-examples"
+          ]
+        },
+        {
+          "step": "cmd_version",
+          "phase": "cmd-version",
+          "rc": 0,
+          "start": "2026-12-19T01:37:21.200249594Z",
+          "end": "2026-12-19T01:37:21.207623553Z",
+          "argv": [
+            "--version"
+          ]
+        },
+        {
+          "step": "server_stop",
+          "phase": "shutdown",
+          "rc": 0,
+          "start": "2026-12-19T01:37:21.224845136Z",
+          "end": "2026-12-19T01:37:21.513923136Z",
+          "argv": [
+            "server",
+            "stop"
+          ]
+        }
+      ],
+      "files_changed": [
+        "f 102 /tmp/home/.bash_history",
+        "f 0 /tmp/home/.config/herdr/.plugins.lock",
+        "f 6331 /tmp/home/.config/herdr/herdr-server.log",
+        "f 1389 /tmp/home/.config/herdr/session-snapshots/session-000000000000000000001797644241468126428-18-0.json",
+        "f 1389 /tmp/home/.config/herdr/session.json"
+      ],
+      "resources": {
+        "Threads": "4",
+        "VmHWM": "13792 kB",
+        "VmRSS": "13792 kB"
+      },
+      "raw_dir": "stages/verify/dynamic/hardened"
+    },
+    "original": {
+      "subject": "original",
+      "binary_sha256": "17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c",
+      "image": "openguard/observer:481c1c027f44@sha256:bc78f18998ba0610929eca395387ad307b914bf390bd2ede215960c5c4c199dc",
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by recording shims; git network subcommands refused, local ones forwarded",
+        "idle": "45s with no input after startup",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "phases": [
+        {
+          "phase": "startup",
+          "time": "2026-12-19T01:32:33.734840086Z"
+        },
+        {
+          "phase": "idle",
+          "time": "2026-12-19T01:32:38.763754213Z"
+        },
+        {
+          "phase": "functional",
+          "time": "2026-12-19T01:33:23.787035762Z"
+        },
+        {
+          "phase": "workload",
+          "time": "2026-12-19T01:33:24.816529429Z"
+        },
+        {
+          "phase": "cmd-update",
+          "time": "2026-12-19T01:33:25.091184346Z"
+        },
+        {
+          "phase": "cmd-manifests",
+          "time": "2026-12-19T01:33:25.140068221Z"
+        },
+        {
+          "phase": "cmd-plugin",
+          "time": "2026-12-19T01:33:25.190192805Z"
+        },
+        {
+          "phase": "cmd-version",
+          "time": "2026-12-19T01:33:25.326020513Z"
+        },
+        {
+          "phase": "shutdown",
+          "time": "2026-12-19T01:33:25.342643596Z"
+        },
+        {
+          "phase": "done",
+          "time": "2026-12-19T01:33:25.690004805Z"
+        }
+      ],
+      "egress_attempts": [
+        {
+          "time": "2026-12-19T01:32:34.036637Z",
+          "tool": "curl",
+          "argv": [
+            "-sfL",
+            "--retry",
+            "3",
+            "--connect-timeout",
+            "10",
+            "--max-time",
+            "20",
+            "https://herdr.dev/latest.json"
+          ],
+          "phase": "startup",
+          "trigger": "automatic",
+          "origin": "self",
+          "parent": "/og/bin/herdr",
+          "destination": "https://herdr.dev/latest.json",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 18,
+              "exe": "/og/bin/herdr",
+              "argv": [
+                "/og/bin/herdr",
+                "server"
+              ]
+            },
+            {
+              "pid": 13,
+              "exe": "/usr/bin/strace",
+              "argv": [
+                "strace",
+                "-f",
+                "-tt",
+                "-qq",
+                "-s",
+                "256"
+              ]
+            },
+            {
+              "pid": 7,
+              "exe": "/usr/bin/bash",
+              "argv": [
+                "/bin/bash",
+                "/og/scenario.sh"
+              ]
+            }
+          ]
+        },
+        {
+          "time": "2026-12-19T01:32:34.036636Z",
+          "tool": "curl",
+          "argv": [
+            "-sfL",
+            "--retry",
+            "2",
+            "--connect-timeout",
+            "5",
+            "--max-time",
+            "15",
+            "--max-filesize",
+            "262144",
+            "https://herdr.dev/agent-detection/index.toml"
+          ],
+          "phase": "startup",
+          "trigger": "automatic",
+          "origin": "self",
+          "parent": "/og/bin/herdr",
+          "destination": "https://herdr.dev/agent-detection/index.toml",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 18,
+              "exe": "/og/bin/herdr",
+              "argv": [
+                "/og/bin/herdr",
+                "server"
+              ]
+            },
+            {
+              "pid": 13,
+              "exe": "/usr/bin/strace",
+              "argv": [
+                "strace",
+                "-f",
+                "-tt",
+                "-qq",
+                "-s",
+                "256"
+              ]
+            },
+            {
+              "pid": 7,
+              "exe": "/usr/bin/bash",
+              "argv": [
+                "/bin/bash",
+                "/og/scenario.sh"
+              ]
+            }
+          ]
+        },
+        {
+          "time": "2026-12-19T01:33:24.984363Z",
+          "tool": "curl",
+          "argv": [
+            "-s",
+            "https://workload-probe.openguard.invalid/"
+          ],
+          "phase": "workload",
+          "trigger": "workload",
+          "origin": "workload",
+          "parent": "/usr/bin/bash",
+          "destination": "https://workload-probe.openguard.invalid/",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 65,
+              "exe": "/usr/bin/bash",
+              "argv": [
+                "/bin/bash"
+              ]
+            },
+            {
+              "pid": 18,
+              "exe": "/og/bin/herdr",
+              "argv": [
+                "/og/bin/herdr",
+                "server"
+              ]
+            },
+            {
+              "pid": 13,
+              "exe": "/usr/bin/strace",
+              "argv": [
+                "strace",
+                "-f",
+                "-tt",
+                "-qq",
+                "-s",
+                "256"
+              ]
+            },
+            {
+              "pid": 7,
+              "exe": "/usr/bin/bash",
+              "argv": [
+                "/bin/bash",
+                "/og/scenario.sh"
+              ]
+            }
+          ]
+        },
+        {
+          "time": "2026-12-19T01:33:25.123783Z",
+          "tool": "curl",
+          "argv": [
+            "-sfL",
+            "--retry",
+            "3",
+            "--connect-timeout",
+            "10",
+            "--max-time",
+            "20",
+            "https://herdr.dev/latest.json"
+          ],
+          "phase": "cmd-update",
+          "trigger": "user",
+          "origin": "self",
+          "parent": "/og/bin/herdr",
+          "destination": "https://herdr.dev/latest.json",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 202,
+              "exe": "/og/bin/herdr",
+              "argv": [
+                "/og/bin/herdr",
+                "update"
+              ]
+            },
+            {
+              "pid": 199,
+              "exe": "/usr/bin/strace",
+              "argv": [
+                "strace",
+                "-f",
+                "-tt",
+                "-qq",
+                "-s",
+                "256"
+              ]
+            },
+            {
+              "pid": 198,
+              "exe": "/usr/bin/timeout",
+              "argv": [
+                "timeout",
+                "60",
+                "strace",
+                "-f",
+                "-tt",
+                "-qq"
+              ]
+            },
+            {
+              "pid": 7,
+              "exe": "/usr/bin/bash",
+              "argv": [
+                "/bin/bash",
+                "/og/scenario.sh"
+              ]
+            }
+          ]
+        },
+        {
+          "time": "2026-12-19T01:33:25.172981Z",
+          "tool": "curl",
+          "argv": [
+            "-sfL",
+            "--retry",
+            "2",
+            "--connect-timeout",
+            "5",
+            "--max-time",
+            "15",
+            "--max-filesize",
+            "262144",
+            "https://herdr.dev/agent-detection/index.toml"
+          ],
+          "phase": "cmd-manifests",
+          "trigger": "user",
+          "origin": "self",
+          "parent": "/og/bin/herdr",
+          "destination": "https://herdr.dev/agent-detection/index.toml",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 214,
+              "exe": "/og/bin/herdr",
+              "argv": [
+                "/og/bin/herdr",
+                "server",
+                "update-agent-manifests"
+              ]
+            },
+            {
+              "pid": 211,
+              "exe": "/usr/bin/strace",
+              "argv": [
+                "strace",
+                "-f",
+                "-tt",
+                "-qq",
+                "-s",
+                "256"
+              ]
+            },
+            {
+              "pid": 210,
+              "exe": "/usr/bin/timeout",
+              "argv": [
+                "timeout",
+                "60",
+                "strace",
+                "-f",
+                "-tt",
+                "-qq"
+              ]
+            },
+            {
+              "pid": 7,
+              "exe": "/usr/bin/bash",
+              "argv": [
+                "/bin/bash",
+                "/og/scenario.sh"
+              ]
+            }
+          ]
+        },
+        {
+          "time": "2026-12-19T01:33:25.308555Z",
+          "tool": "git",
+          "subcommand": "fetch",
+          "argv": [
+            "fetch",
+            "--depth",
+            "1",
+            "origin",
+            "HEAD"
+          ],
+          "phase": "cmd-plugin",
+          "trigger": "user",
+          "origin": "self",
+          "parent": "/og/bin/herdr",
+          "destination": "git fetch (remote configured in repository)",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 225,
+              "exe": "/og/bin/herdr",
+              "argv": []
+            }
+          ]
+        }
+      ],
+      "ip_socket_syscalls": null,
+      "unix_listeners": [
+        {
+          "log": "server.log",
+          "pid": 18,
+          "exe": "/og/bin/herdr",
+          "time": "01:32:33.747373",
+          "call": "bind",
+          "family": "AF_UNIX",
+          "address": "/tmp/home/.config/herdr/herdr.sock",
+          "result": "0"
+        },
+        {
+          "log": "server.log",
+          "pid": 18,
+          "exe": "/og/bin/herdr",
+          "time": "01:32:33.997280",
+          "call": "bind",
+          "family": "AF_UNIX",
+          "address": "/tmp/home/.config/herdr/herdr-client.sock",
+          "result": "0"
+        }
+      ],
+      "ip_listeners": null,
+      "spawned_executables": {
+        "/bin/bash": 3,
+        "/og/bin/herdr": 18,
+        "/opt/og/shims/curl": 5,
+        "/opt/og/shims/git": 3,
+        "/usr/bin/git": 2
+      },
+      "functional": [
+        {
+          "check": "server_starts",
+          "result": "pass",
+          "detail": "headless server reachable over its local socket"
+        },
+        {
+          "check": "status_json",
+          "result": "pass",
+          "detail": "herdr status server --json"
+        },
+        {
+          "check": "workspace_create",
+          "result": "pass",
+          "detail": "workspace created"
+        },
+        {
+          "check": "workspace_list",
+          "result": "pass",
+          "detail": "label visible in list"
+        },
+        {
+          "check": "pane_command_output",
+          "result": "pass",
+          "detail": "shell in pane ran a command and its output was read back"
+        },
+        {
+          "check": "pane_split",
+          "result": "pass",
+          "detail": "pane split"
+        },
+        {
+          "check": "tab_create",
+          "result": "pass",
+          "detail": "tab created"
+        },
+        {
+          "check": "config_check",
+          "result": "pass",
+          "detail": "config check"
+        }
+      ],
+      "steps": [
+        {
+          "step": "status",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:33:23.787718054Z",
+          "end": "2026-12-19T01:33:23.909084762Z",
+          "argv": [
+            "status",
+            "server",
+            "--json"
+          ]
+        },
+        {
+          "step": "ws_create",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:33:23.928508929Z",
+          "end": "2026-12-19T01:33:23.953945054Z",
+          "argv": [
+            "workspace",
+            "create",
+            "--cwd",
+            "/tmp/work",
+            "--label",
+            "og-functional"
+          ]
+        },
+        {
+          "step": "ws_list",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:33:23.971980262Z",
+          "end": "2026-12-19T01:33:24.094659762Z",
+          "argv": [
+            "workspace",
+            "list"
+          ]
+        },
+        {
+          "step": "pane_list",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:33:24.113675596Z",
+          "end": "2026-12-19T01:33:24.131460429Z",
+          "argv": [
+            "pane",
+            "list"
+          ]
+        },
+        {
+          "step": "pane_run",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:33:24.150404346Z",
+          "end": "2026-12-19T01:33:24.280118804Z",
+          "argv": [
+            "pane",
+            "run",
+            "w1:p1",
+            "echo OG_FUNCTIONAL_$((6*7))"
+          ]
+        },
+        {
+          "step": "pane_wait",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:33:24.290053387Z",
+          "end": "2026-12-19T01:33:24.321299512Z",
+          "argv": [
+            "pane",
+            "wait-output",
+            "w1:p1",
+            "--match",
+            "OG_FUNCTIONAL_42",
+            "--timeout",
+            "15000"
+          ]
+        },
+        {
+          "step": "pane_read",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:33:24.340898387Z",
+          "end": "2026-12-19T01:33:24.474812138Z",
+          "argv": [
+            "pane",
+            "read",
+            "w1:p1",
+            "--lines",
+            "20"
+          ]
+        },
+        {
+          "step": "pane_split",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:33:24.484495013Z",
+          "end": "2026-12-19T01:33:24.616653846Z",
+          "argv": [
+            "pane",
+            "split",
+            "w1:p1",
+            "--direction",
+            "right"
+          ]
+        },
+        {
+          "step": "tab_create",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:33:24.635320763Z",
+          "end": "2026-12-19T01:33:24.772067013Z",
+          "argv": [
+            "tab",
+            "create",
+            "--label",
+            "og-tab"
+          ]
+        },
+        {
+          "step": "config_check",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T01:33:24.790408346Z",
+          "end": "2026-12-19T01:33:24.798385763Z",
+          "argv": [
+            "config",
+            "check"
+          ]
+        },
+        {
+          "step": "workload_probe",
+          "phase": "workload",
+          "rc": 0,
+          "start": "2026-12-19T01:33:24.817150846Z",
+          "end": "2026-12-19T01:33:24.950357388Z",
+          "argv": [
+            "pane",
+            "run",
+            "w1:p1",
+            "curl -s https://workload-probe.openguard.invalid/ ; echo OG_WORKLOAD_DONE"
+          ]
+        },
+        {
+          "step": "workload_wait",
+          "phase": "workload",
+          "rc": 0,
+          "start": "2026-12-19T01:33:24.959238888Z",
+          "end": "2026-12-19T01:33:25.081277721Z",
+          "argv": [
+            "pane",
+            "wait-output",
+            "w1:p1",
+            "--match",
+            "OG_WORKLOAD_DONE",
+            "--timeout",
+            "15000"
+          ]
+        },
+        {
+          "step": "cmd_update",
+          "phase": "cmd-update",
+          "rc": 1,
+          "start": "2026-12-19T01:33:25.091958929Z",
+          "end": "2026-12-19T01:33:25.130075429Z",
+          "argv": [
+            "update"
+          ]
+        },
+        {
+          "step": "cmd_manifests",
+          "phase": "cmd-manifests",
+          "rc": 1,
+          "start": "2026-12-19T01:33:25.140829846Z",
+          "end": "2026-12-19T01:33:25.180125346Z",
+          "argv": [
+            "server",
+            "update-agent-manifests"
+          ]
+        },
+        {
+          "step": "cmd_plugin",
+          "phase": "cmd-plugin",
+          "rc": 1,
+          "start": "2026-12-19T01:33:25.190834221Z",
+          "end": "2026-12-19T01:33:25.316268180Z",
+          "argv": [
+            "plugin",
+            "install",
+            "--yes",
+            "ogulcancelik/herdr-plugin-examples"
+          ]
+        },
+        {
+          "step": "cmd_version",
+          "phase": "cmd-version",
+          "rc": 0,
+          "start": "2026-12-19T01:33:25.326817596Z",
+          "end": "2026-12-19T01:33:25.333254013Z",
+          "argv": [
+            "--version"
+          ]
+        },
+        {
+          "step": "server_stop",
+          "phase": "shutdown",
+          "rc": 0,
+          "start": "2026-12-19T01:33:25.349799805Z",
+          "end": "2026-12-19T01:33:25.678221846Z",
+          "argv": [
+            "server",
+            "stop"
+          ]
+        }
+      ],
+      "files_changed": [
+        "f 102 /tmp/home/.bash_history",
+        "f 0 /tmp/home/.config/herdr/.plugins.lock",
+        "f 6806 /tmp/home/.config/herdr/herdr-server.log",
+        "f 1389 /tmp/home/.config/herdr/session-snapshots/session-000000000000000000001797644005637262055-18-0.json",
+        "f 1389 /tmp/home/.config/herdr/session.json",
+        "f 124 /tmp/home/.local/state/herdr/agent-detection/status.toml"
+      ],
+      "resources": {
+        "Threads": "4",
+        "VmHWM": "13936 kB",
+        "VmRSS": "13936 kB"
+      },
+      "raw_dir": "stages/analyze/dynamic/original"
+    }
+  },
+  "expectations": [
+    {
+      "id": "original-background-contacts-herdr-dev",
+      "subject": "original",
+      "describe": "control: the upstream build contacts herdr.dev on its own at startup",
+      "status": "held",
+      "matching_attempts": 2,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/analyze/dynamic/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T01:32:34.036637Z",
+          "note": "[startup] curl https://herdr.dev/latest.json"
+        },
+        {
+          "kind": "event",
+          "path": "stages/analyze/dynamic/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T01:32:34.036636Z",
+          "note": "[startup] curl https://herdr.dev/agent-detection/index.toml"
+        }
+      ]
+    },
+    {
+      "id": "original-update-contacts-herdr-dev",
+      "subject": "original",
+      "describe": "control: upstream `herdr update` fetches the release manifest",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/analyze/dynamic/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T01:33:25.123783Z",
+          "note": "[cmd-update] curl https://herdr.dev/latest.json"
+        }
+      ]
+    },
+    {
+      "id": "original-manifests-contacts-herdr-dev",
+      "subject": "original",
+      "describe": "control: upstream manifest update fetches the catalog",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/analyze/dynamic/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T01:33:25.172981Z",
+          "note": "[cmd-manifests] curl https://herdr.dev/agent-detection/index.toml"
+        }
+      ]
+    },
+    {
+      "id": "original-plugin-uses-git",
+      "subject": "original",
+      "describe": "control: upstream plugin install runs a networked git command",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/analyze/dynamic/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T01:33:25.308555Z",
+          "note": "[cmd-plugin] git git fetch (remote configured in repository)"
+        }
+      ]
+    },
+    {
+      "id": "workload-traffic-observed",
+      "subject": "hardened",
+      "describe": "control: traffic from a shell in a pane is seen and attributed to the workload, not to herdr",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/verify/dynamic/hardened/egress-attempts.jsonl",
+          "ref": "2026-12-19T01:37:21.140298Z",
+          "note": "[workload] curl https://workload-probe.openguard.invalid/"
+        }
+      ]
+    },
+    {
+      "id": "hardened-no-background-egress",
+      "subject": "hardened",
+      "describe": "no egress attempt by herdr itself without an explicit network command",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-no-egress",
+      "subject": "hardened",
+      "describe": "`herdr update` makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-refuses",
+      "subject": "hardened",
+      "describe": "`herdr update` explains that self-update is disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/verify/dynamic/hardened/steps/cmd_update.out|.err",
+          "note": "self-update is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-manifests-no-egress",
+      "subject": "hardened",
+      "describe": "manifest update makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-manifests-refuses",
+      "subject": "hardened",
+      "describe": "manifest update explains that downloads are disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/verify/dynamic/hardened/steps/cmd_manifests.out|.err",
+          "note": "failed to update agent detection manifests: downloading agent-detection manifests is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-plugin-no-egress",
+      "subject": "hardened",
+      "describe": "plugin install from GitHub makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-plugin-refuses",
+      "subject": "hardened",
+      "describe": "plugin install explains the local alternative",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/verify/dynamic/hardened/steps/cmd_plugin.out|.err",
+          "note": "installing plugins from GitHub is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project); use `herdr plugin link \u003cpath\u003e` for a local plugin checkout"
+        }
+      ]
+    },
+    {
+      "id": "hardened-version-notice",
+      "subject": "hardened",
+      "describe": "`--version` identifies the build as unofficial",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/verify/dynamic/hardened/steps/cmd_version.out|.err",
+          "note": "herdr 0.9.5\nOpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "'egress_attempts' are attempts to start network tools, refused by recording shims in a container without network. They show intent and destination, not successful connections or transferred data.",
+    "'ip_socket_syscalls' come from strace of every process in the scenario; with no network interface, any such call fails.",
+    "Origin 'self' means the program under test started the tool directly; 'workload' means a shell or agent running inside it did."
+  ]
+}

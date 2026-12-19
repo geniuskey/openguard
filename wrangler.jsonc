@@ -1,0 +1,16 @@
+{
+  // Catalog site: a Worker that serves static files only, on openguard.euiyun.com.
+  // Build site/ first:
+  //   go run ./cmd/openguard catalog build --base-url https://openguard.euiyun.com
+  // Then deploy: npx wrangler deploy
+  "name": "openguard",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "openguard.euiyun.com", "custom_domain": true }],
+  // Served only on its own domain.
+  "workers_dev": false,
+  "preview_urls": false
+}

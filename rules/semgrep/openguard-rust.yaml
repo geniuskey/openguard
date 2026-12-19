@@ -1,0 +1,106 @@
+# OpenGuard local Semgrep rules. Run with --metrics=off and no registry
+# access: these rules are the only ones used, so results never depend on a
+# remote rule set. They mark *capabilities* worth a human look; a match is a
+# possibility, not observed behaviour.
+rules:
+  - id: og.network.subprocess-tool
+    languages: [rust]
+    severity: WARNING
+    message: Starts a network-capable program ($PROG); outbound connections may leave through it.
+    metadata: {area: network, og_severity: low}
+    patterns:
+      - pattern-either:
+          - pattern: $F($PROG)
+          - pattern: $T::new($PROG)
+      - metavariable-regex:
+          metavariable: $PROG
+          regex: ^"(curl|wget|ssh|scp|sftp|nc|ncat|telnet|rsync)(\.exe)?"$
+
+  - id: og.network.git-subprocess
+    languages: [rust]
+    severity: INFO
+    message: Starts git; clone/fetch/pull/push reach the network, other subcommands are local.
+    metadata: {area: network, og_severity: info}
+    patterns:
+      - pattern-either:
+          - pattern: $F("git")
+          - pattern: $T::new("git")
+
+  - id: og.network.socket
+    languages: [rust]
+    severity: WARNING
+    message: Opens an IP socket directly.
+    metadata: {area: network, og_severity: low}
+    pattern-either:
+      - pattern: TcpStream::connect(...)
+      - pattern: TcpListener::bind(...)
+      - pattern: UdpSocket::bind(...)
+      - pattern: std::net::TcpStream::connect(...)
+      - pattern: std::net::TcpListener::bind(...)
+      - pattern: std::net::UdpSocket::bind(...)
+
+  - id: og.system.shell-exec
+    languages: [rust]
+    severity: INFO
+    message: Runs a command interpreter ($PROG).
+    metadata: {area: system, og_severity: info}
+    patterns:
+      - pattern-either:
+          - pattern: $F($PROG)
+          - pattern: $T::new($PROG)
+      - metavariable-regex:
+          metavariable: $PROG
+          regex: ^"(/bin/)?(sh|bash|zsh|cmd\.exe|cmd|powershell|powershell\.exe|pwsh|osascript)"$
+
+  - id: og.system.privilege
+    languages: [rust]
+    severity: WARNING
+    message: Possible privilege change or elevation ($PROG).
+    metadata: {area: system, og_severity: medium}
+    patterns:
+      - pattern-either:
+          - pattern: $F($PROG)
+          - pattern: $T::new($PROG)
+      - metavariable-regex:
+          metavariable: $PROG
+          regex: ^"(sudo|doas|runas|pkexec|su)(\.exe)?"$
+
+  - id: og.data.clipboard
+    languages: [rust]
+    severity: INFO
+    message: Accesses the clipboard ($PROG).
+    metadata: {area: data, og_severity: info}
+    patterns:
+      - pattern-either:
+          - pattern: $F($PROG)
+          - pattern: $T::new($PROG)
+      - metavariable-regex:
+          metavariable: $PROG
+          regex: ^"(pbpaste|pbcopy|xclip|xsel|wl-paste|wl-copy|clip\.exe|powershell\.exe)"$
+
+  - id: og.data.env-read
+    languages: [rust]
+    severity: INFO
+    message: Reads environment variable $NAME.
+    metadata: {area: data, og_severity: info}
+    patterns:
+      - pattern-either:
+          - pattern: std::env::var($NAME)
+          - pattern: env::var($NAME)
+          - pattern: std::env::var_os($NAME)
+          - pattern: env::var_os($NAME)
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(URL|ENDPOINT|HOST|TOKEN|KEY|SECRET|PASSWORD|PROXY|TELEMETRY|ANALYTICS).*
+
+  - id: og.remote.dynamic-library
+    languages: [rust]
+    severity: WARNING
+    message: Loads a library at run time.
+    metadata: {area: remote, og_severity: low}
+    pattern-either:
+      - pattern: libloading::Library::new(...)
+      - pattern: Library::new(...)
+      - pattern: LoadLibraryW(...)
+      - pattern: LoadLibraryExW(...)
+      - pattern: libc::dlopen(...)

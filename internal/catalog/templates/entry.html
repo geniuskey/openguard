@@ -1,0 +1,58 @@
+{{template "head" (head .R.Program "../" (canon (printf "entries/%s.html" .E.ID)))}}{{$r := .R}}
+<p class="crumb"><a href="../index.html">Catalog</a> / {{.E.ID}}</p>
+<h1>{{$r.Program}} {{$r.Upstream.Version}} <small>{{$r.Profile.Title}} · {{$r.Platform}}</small></h1>
+
+<section class="status st-{{$r.Status}}">
+<p><span class="badge b-{{$r.Status}}">{{statusLabel $r.Status}}</span>
+<span class="badge g-{{$r.Gate.Status}}">gate: {{$r.Gate.Status}}</span>
+{{if .E.Expired}}<span class="badge b-revoked">re-review overdue since {{$r.ReviewBy}}</span>{{else if $r.ReviewBy}}<span class="badge">re-review due {{$r.ReviewBy}}</span>{{end}}</p>
+{{if $r.StatusNote}}<p>{{$r.StatusNote}}</p>{{end}}
+{{if $r.Download}}<p><strong>Download:</strong> <a href="{{$r.Download.URL}}">{{base $r.Download.URL}}</a> — sha256 <code>{{$r.Download.SHA256}}</code></p>
+{{else}}<p><strong>No binary is published for this entry.</strong> Binaries are linked only after a recorded human review of the report, the patches, the licences and the use of names.</p>{{end}}
+<details><summary>Why the gate is {{$r.Gate.Status}} ({{len $r.Gate.Reasons}})</summary><ul>{{range $r.Gate.Reasons}}<li>{{.}}</li>{{end}}</ul></details>
+</section>
+
+<p class="disclaimer">{{$r.Disclaimer}}</p>
+
+<h2>Facts</h2>
+<table class="kv">
+<tr><th>Build name</th><td>{{$r.Distribution}} (not an official {{$r.Program}} release)</td></tr>
+<tr><th>Upstream</th><td><a href="{{$r.Upstream.Repo}}">{{$r.Upstream.Repo}}</a> tag <code>{{$r.Upstream.Tag}}</code> → commit <code>{{$r.Upstream.Commit}}</code> (tag signature: {{$r.Upstream.TagSignature}})</td></tr>
+<tr><th>Licence</th><td>{{$r.Upstream.License}}</td></tr>
+{{range $r.Artifacts}}<tr><th>{{if eq .Role "hardened_build"}}This build{{else}}Upstream asset{{end}}</th><td><code>{{.Name}}</code> {{.Size}} bytes<br><code class="hash">{{.SHA256}}</code></td></tr>{{end}}
+<tr><th>Analysed</th><td>{{$r.AnalysedAt}} · run <code>{{$r.RunID}}</code> · {{$r.Engine}}</td></tr>
+<tr><th>Reports</th><td>{{range $k, $v := $r.Reports}}<a href="../{{$v}}">{{$k}}</a> {{end}}</td></tr>
+</table>
+
+<h2>What this build changes</h2>
+<p>{{$r.Profile.Description}}</p>
+<table class="list">
+<thead><tr><th>ID</th><th>Item</th><th>Status</th><th>Static</th><th>Dynamic</th></tr></thead>
+<tbody>{{range $r.Policies}}<tr><td>{{.ID}}</td><td>{{.Title}}<div class="small">{{.Reason}}{{if .FeatureImpact}}<br><em>Impact:</em> {{.FeatureImpact}}{{end}}</div></td><td><span class="badge p-{{.Status}}">{{.Status}}</span></td><td>{{.StaticCheck}}</td><td>{{.DynamicCheck}}</td></tr>{{end}}</tbody>
+</table>
+{{if $r.Profile.Constraints}}<h3>Constraints</h3><ul>{{range $r.Profile.Constraints}}<li>{{.}}</li>{{end}}</ul>{{end}}
+
+<h2>Original vs. this build</h2>
+<table class="list cmp">
+<thead><tr><th>Aspect</th><th>Original</th><th>This build</th></tr></thead>
+<tbody>{{range $r.Comparison}}<tr{{if .Changed}} class="changed"{{end}}><td>{{.Aspect}}</td><td>{{.Original}}</td><td>{{.Hardened}}</td></tr>{{end}}</tbody>
+</table>
+
+<h2>Network expectations</h2>
+<table class="list">
+<thead><tr><th>Expectation</th><th>Subject</th><th>Status</th><th>Attempts</th></tr></thead>
+<tbody>{{range $r.Expectations}}<tr><td>{{.ID}}<div class="small">{{.Describe}}</div></td><td>{{.Subject}}</td><td><span class="badge x-{{.Status}}">{{.Status}}</span></td><td>{{.Count}}</td></tr>{{end}}</tbody>
+</table>
+
+<h2>Checks</h2>
+<p class="small">{{range $k, $v := $r.Counts}}{{$k}}: {{$v}} · {{end}}</p>
+<table class="list">
+<thead><tr><th>Check</th><th>Subject</th><th>Result</th><th>Severity</th><th>Summary</th></tr></thead>
+<tbody>{{range $r.Checks}}<tr><td><code>{{.ID}}</code><div class="small">{{.Title}}</div></td><td>{{.Subject}}</td><td class="{{resultClass .Result}}">{{.Result}}</td><td>{{.Severity}}</td><td class="small">{{.Summary}}</td></tr>{{end}}</tbody>
+</table>
+
+<h2>Limitations</h2>
+<ul class="small">{{range $r.Limitations}}<li>{{.}}</li>{{end}}</ul>
+
+{{if gt (len .E.History) 1}}<h2>History</h2><ul>{{range .E.History}}<li><code>{{.RunID}}</code> — {{statusLabel .Status}}, gate {{.Gate.Status}}</li>{{end}}</ul>{{end}}
+{{template "foot" .Generated}}

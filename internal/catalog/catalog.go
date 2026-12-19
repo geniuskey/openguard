@@ -1,0 +1,318 @@
+// Package catalog turns finished runs into catalog records and renders the
+// static catalog site. The site is plain HTML and CSS: no JavaScript, no
+// external fonts, scripts or images, no analytics. Binaries are linked only
+// for records whose review status is "approved"; nothing in this package
+// uploads or publishes anything.
+package catalog
+
+import (
+	"bytes"
+	"embed"
+	"fmt"
+	"html/template"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/geniuskey/openguard/internal/fsutil"
+	"github.com/geniuskey/openguard/internal/model"
+	"github.com/geniuskey/openguard/internal/pipeline"
+	"gopkg.in/yaml.v3"
+)
+
+const RecordSchema = "openguard.catalog-record/v1"
+
+//go:embed templates/*.html templates/*.css
+var templates embed.FS
+
+type Record struct {
+	Schema       string                  `json:"schema"`
+	EntryID      string                  `json:"entry_id"` // program-version-profile-platform
+	RunID        string                  `json:"run_id"`
+	Program      string                  `json:"program"`
+	ProgramID    string                  `json:"program_id"`
+	Summary      string                  `json:"summary"`
+	Upstream     pipeline.ReportUpstream `json:"upstream"`
+	Platform     string                  `json:"platform"`
+	Profile      pipeline.ReportProfile  `json:"profile"`
+	Distribution string                  `json:"distribution_name"`
+	AnalysedAt   string                  `json:"analysed_at"`
+	ReviewBy     string                  `json:"review_by,omitempty"`
+	Engine       string                  `json:"engine"`
+	// Review status: review_pending | approved | rejected | revoked | superseded
+	Status       string                       `json:"status"`
+	StatusNote   string                       `json:"status_note,omitempty"`
+	Gate         model.Gate                   `json:"gate"`
+	Policies     []model.PolicyItem           `json:"policies"`
+	Comparison   []pipeline.Comparison        `json:"comparison"`
+	Expectations []pipeline.ExpectationResult `json:"expectations"`
+	Counts       map[string]int               `json:"check_counts"`
+	Checks       []CheckLine                  `json:"checks"`
+	Artifacts    []model.Artifact             `json:"artifacts"`
+	Limitations  []string                     `json:"limitations"`
+	Reports      map[string]string            `json:"reports"` // name -> path relative to catalog root
+	Download     *Download                    `json:"download"`
+	Disclaimer   string                       `json:"disclaimer"`
+}
+
+type CheckLine struct {
+	ID       string `json:"id"`
+	Area     string `json:"area"`
+	Subject  string `json:"subject"`
+	Title    string `json:"title"`
+	Result   string `json:"result"`
+	Severity string `json:"severity"`
+	Summary  string `json:"summary"`
+}
+
+type Download struct {
+	URL    string `json:"url"`
+	SHA256 string `json:"sha256"`
+}
+
+// Review is catalog/reviews/<entry>/<run>.yaml, written by a person.
+type Review struct {
+	Decision     string `yaml:"decision"` // approved | rejected | revoked
+	Reviewer     string `yaml:"reviewer"`
+	Date         string `yaml:"date"`
+	Note         string `yaml:"note"`
+	DownloadURL  string `yaml:"download_url"`
+	LicenseCheck string `yaml:"license_and_trademark_check"`
+}
+
+// Add copies a run's reports into the catalog and writes its record.
+func Add(runDir, catalogDir string) (string, error) {
+	var doc pipeline.ReportDoc
+	if err := fsutil.ReadJSON(filepath.Join(runDir, "stages", "report", "report.json"), &doc); err != nil {
+		return "", fmt.Errorf("run has no report (run the report stage first): %w", err)
+	}
+	entry := fmt.Sprintf("%s-%s-%s-%s", doc.Recipe.ID, doc.Upstream.Version, doc.Profile.ID, strings.ReplaceAll(doc.Target.Platform, "/", "-"))
+	rec := Record{Schema: RecordSchema, EntryID: entry, RunID: doc.Run.ID, Program: doc.Recipe.Name, ProgramID: doc.Recipe.ID,
+		Upstream: doc.Upstream, Platform: doc.Target.Platform, Profile: doc.Profile, Distribution: doc.Distribution.Name,
+		AnalysedAt: doc.Generated, ReviewBy: doc.ReviewBy, Engine: doc.Engine, Status: "review_pending",
+		Gate: doc.Gate, Policies: doc.Policies, Comparison: doc.Comparison, Expectations: doc.Expectations,
+		Counts: map[string]int{}, Artifacts: doc.Artifacts, Limitations: doc.Limitations, Disclaimer: doc.Disclaimer,
+		Reports: map[string]string{}}
+	for _, ck := range doc.Checks {
+		rec.Counts[string(ck.Result)]++
+		sum := ck.Summary
+		if ck.Error != "" {
+			sum = "error: " + ck.Error
+		}
+		rec.Checks = append(rec.Checks, CheckLine{ID: ck.ID, Area: ck.Area, Subject: ck.Subject, Title: ck.Title,
+			Result: string(ck.Result), Severity: string(ck.Severity), Summary: sum})
+	}
+	repDir := filepath.Join(catalogDir, "reports", entry, doc.Run.ID)
+	for _, f := range []string{"SECURITY_REPORT.md", "report.json", "NETWORK_REPORT.json"} {
+		if err := fsutil.CopyFile(filepath.Join(runDir, "stages", "report", f), filepath.Join(repDir, f), 0o644); err != nil {
+			return "", err
+		}
+		rec.Reports[f] = filepath.ToSlash(filepath.Join("reports", entry, doc.Run.ID, f))
+	}
+	if sums, err := os.ReadFile(firstGlob(filepath.Join(runDir, "bundle", "*", "SHA256SUMS"))); err == nil {
+		_ = fsutil.WriteFile(filepath.Join(repDir, "SHA256SUMS"), sums)
+		rec.Reports["SHA256SUMS"] = filepath.ToSlash(filepath.Join("reports", entry, doc.Run.ID, "SHA256SUMS"))
+	}
+	path := filepath.Join(catalogDir, "records", entry, doc.Run.ID+".json")
+	return path, fsutil.WriteJSON(path, rec)
+}
+
+func firstGlob(p string) string {
+	m, _ := filepath.Glob(p)
+	if len(m) == 0 {
+		return p
+	}
+	return m[0]
+}
+
+// Entry groups the runs of one entry id, newest first.
+type Entry struct {
+	ID      string
+	Latest  Record
+	History []Record
+	Expired bool
+}
+
+// Load reads all records and applies human review files.
+func Load(catalogDir string) ([]Entry, error) {
+	byEntry := map[string][]Record{}
+	paths, _ := filepath.Glob(filepath.Join(catalogDir, "records", "*", "*.json"))
+	for _, p := range paths {
+		var r Record
+		if err := fsutil.ReadJSON(p, &r); err != nil {
+			return nil, fmt.Errorf("%s: %w", p, err)
+		}
+		applyReview(catalogDir, &r)
+		byEntry[r.EntryID] = append(byEntry[r.EntryID], r)
+	}
+	var entries []Entry
+	today := time.Now().UTC().Format("2006-01-02")
+	for id, rs := range byEntry {
+		sort.Slice(rs, func(i, j int) bool { return rs[i].RunID > rs[j].RunID })
+		for i := 1; i < len(rs); i++ {
+			if rs[i].Status == "review_pending" || rs[i].Status == "approved" {
+				rs[i].Status = "superseded"
+			}
+		}
+		e := Entry{ID: id, Latest: rs[0], History: rs, Expired: rs[0].ReviewBy != "" && rs[0].ReviewBy < today}
+		entries = append(entries, e)
+	}
+	sort.Slice(entries, func(i, j int) bool { return entries[i].ID < entries[j].ID })
+	return entries, nil
+}
+
+func applyReview(catalogDir string, r *Record) {
+	p := filepath.Join(catalogDir, "reviews", r.EntryID, r.RunID+".yaml")
+	data, err := os.ReadFile(p)
+	if err != nil {
+		return
+	}
+	var rv Review
+	if yaml.Unmarshal(data, &rv) != nil {
+		return
+	}
+	switch rv.Decision {
+	case "approved":
+		if r.Gate.Status == "hold" {
+			r.Status = "review_pending"
+			r.StatusNote = "a review file says approved, but the run's gate is hold; resolve the gate first"
+			return
+		}
+		r.Status = "approved"
+		r.StatusNote = fmt.Sprintf("approved by %s on %s. %s", rv.Reviewer, rv.Date, rv.Note)
+		if rv.DownloadURL != "" {
+			for _, a := range r.Artifacts {
+				if a.Role == "hardened_build" {
+					r.Download = &Download{URL: rv.DownloadURL, SHA256: a.SHA256}
+				}
+			}
+		}
+	case "rejected", "revoked":
+		r.Status = rv.Decision
+		r.StatusNote = fmt.Sprintf("%s by %s on %s. %s", rv.Decision, rv.Reviewer, rv.Date, rv.Note)
+		r.Download = nil
+	}
+}
+
+// Build renders the static site.
+// Build renders the static site. baseURL (e.g. https://openguard.euiyun.com)
+// is optional; when set, canonical links, /sitemap.xml and /robots.txt are
+// written as well.
+func Build(catalogDir, outDir, baseURL string) error {
+	baseURL = strings.TrimRight(baseURL, "/")
+	entries, err := Load(catalogDir)
+	if err != nil {
+		return err
+	}
+	funcs := template.FuncMap{
+		"short": func(s string) string {
+			if len(s) > 12 {
+				return s[:12]
+			}
+			return s
+		},
+		"join":  strings.Join,
+		"lower": strings.ToLower,
+		"date": func(s string) string {
+			if len(s) >= 10 {
+				return s[:10]
+			}
+			return s
+		},
+		"statusLabel": statusLabel,
+		"resultClass": func(s string) string { return "r-" + strings.ReplaceAll(s, "_", "-") },
+		"base":        filepath.Base,
+		"add":         func(a, b int) int { return a + b },
+		"head": func(title, root, canonical string) map[string]string {
+			return map[string]string{"Title": title, "Root": root, "Canonical": canonical}
+		},
+		"canon": func(path string) string {
+			if baseURL == "" {
+				return ""
+			}
+			return baseURL + "/" + path
+		},
+	}
+	t, err := template.New("").Funcs(funcs).ParseFS(templates, "templates/*.html")
+	if err != nil {
+		return err
+	}
+	css, _ := templates.ReadFile("templates/style.css")
+	if err := os.MkdirAll(filepath.Join(outDir, "entries"), 0o755); err != nil {
+		return err
+	}
+	_ = os.WriteFile(filepath.Join(outDir, "style.css"), css, 0o644)
+	render := func(name, file string, data any) error {
+		var b bytes.Buffer
+		if err := t.ExecuteTemplate(&b, name, data); err != nil {
+			return err
+		}
+		return fsutil.WriteFile(filepath.Join(outDir, file), b.Bytes())
+	}
+	gen := time.Now().UTC().Format(time.RFC3339)
+	if err := render("index.html", "index.html", map[string]any{"Entries": entries, "Generated": gen}); err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if err := render("entry.html", filepath.Join("entries", e.ID+".html"), map[string]any{"E": e, "R": e.Latest, "Generated": gen}); err != nil {
+			return err
+		}
+	}
+	if err := fsutil.WriteFile(filepath.Join(outDir, "404.html"), []byte(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'">
+<title>Not found · OpenGuard Catalog</title><link rel="stylesheet" href="/style.css"></head>
+<body><main><h1>Not found</h1><p><a href="/">OpenGuard Catalog</a></p></main></body></html>
+`)); err != nil {
+		return err
+	}
+	// reports are served as static files next to the pages
+	if err := fsutil.CopyTree(filepath.Join(catalogDir, "reports"), filepath.Join(outDir, "reports")); err != nil {
+		return err
+	}
+	// machine-readable index
+	idx := []map[string]any{}
+	for _, e := range entries {
+		idx = append(idx, map[string]any{"entry": e.ID, "status": e.Latest.Status, "gate": e.Latest.Gate.Status,
+			"run": e.Latest.RunID, "record": e.Latest, "expired": e.Expired})
+	}
+	if err := fsutil.WriteJSON(filepath.Join(outDir, "catalog.json"), map[string]any{"schema": "openguard.catalog/v1", "generated": gen, "entries": idx}); err != nil {
+		return err
+	}
+	if baseURL == "" {
+		return nil
+	}
+	var sm strings.Builder
+	sm.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n")
+	fmt.Fprintf(&sm, "  <url><loc>%s/</loc><lastmod>%s</lastmod></url>\n", baseURL, gen[:10])
+	for _, e := range entries {
+		lm := e.Latest.AnalysedAt
+		if len(lm) >= 10 {
+			lm = lm[:10]
+		}
+		fmt.Fprintf(&sm, "  <url><loc>%s/entries/%s.html</loc><lastmod>%s</lastmod></url>\n", baseURL, e.ID, lm)
+	}
+	sm.WriteString("</urlset>\n")
+	if err := fsutil.WriteFile(filepath.Join(outDir, "sitemap.xml"), []byte(sm.String())); err != nil {
+		return err
+	}
+	return fsutil.WriteFile(filepath.Join(outDir, "robots.txt"), []byte("Sitemap: "+baseURL+"/sitemap.xml\n"))
+}
+
+func statusLabel(s string) string {
+	switch s {
+	case "review_pending":
+		return "Review pending — no binary published"
+	case "approved":
+		return "Reviewed and approved"
+	case "rejected":
+		return "Rejected"
+	case "revoked":
+		return "REVOKED — do not use"
+	case "superseded":
+		return "Superseded"
+	}
+	return s
+}

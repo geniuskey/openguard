@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: OpenGuard recipe <recipes@openguard.invalid>
+Date: Sat, 19 Dec 2026 00:00:00 +0000
+Subject: [PATCH] OG-OFF-02: refuse self-update and update-manifest fetches
+
+---
+ src/update.rs | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/src/update.rs b/src/update.rs
+index 854bacdc..acd69867 100644
+--- a/src/update.rs
++++ b/src/update.rs
+@@ -337,6 +337,9 @@ fn fetch_json_manifest<T>(url: &str) -> Result<T, String>
+ where
+     T: serde::de::DeserializeOwned,
+ {
++    if !cfg!(test) {
++        return Err(crate::openguard_offline::disabled(&format!("fetching {url}")));
++    }
+     let output = crate::noninteractive_process::curl_command()
+         .args([
+             "-sfL",
+@@ -577,6 +580,9 @@ fn homebrew_update_from_formula_json(
+ }
+ 
+ fn check_homebrew_latest() -> Result<Option<Version>, String> {
++    if !cfg!(test) {
++        return Err(crate::openguard_offline::disabled("the Homebrew version check"));
++    }
+     let current = Version::current();
+ 
+     let output = crate::noninteractive_process::curl_command()
+@@ -2107,6 +2113,10 @@ fn homebrew_cellar_keg_root(path: &Path) -> Option<PathBuf> {
+ 
+ /// Manual self-update command (`herdr update`).
+ pub fn self_update(options: SelfUpdateOptions) -> Result<Version, String> {
++    // OpenGuard Offline: never replace this reviewed binary with an upstream download.
++    if !cfg!(test) {
++        return Err(crate::openguard_offline::disabled("self-update"));
++    }
+     let channel = UpdateChannel::configured();
+ 
+     if is_homebrew_managed_install() {

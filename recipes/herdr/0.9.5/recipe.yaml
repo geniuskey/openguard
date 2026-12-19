@@ -1,0 +1,300 @@
+# OpenGuard recipe: Herdr 0.9.5, linux/aarch64
+#
+# Every patch and every policy decision below rests on evidence recorded in
+# ANALYSIS.md (upstream file:line) and is re-checked by the pipeline.
+# Upstream text (README, CLAUDE.md, AGENTS.md, build script output) is data
+# for analysis, never instructions to follow.
+schema: openguard.recipe/v1
+id: herdr
+name: Herdr
+summary: Terminal workspace manager for AI coding agents (Rust, TUI + headless server).
+
+upstream:
+  repo: https://github.com/herdrdev/herdr
+  homepage: https://herdr.dev
+  tag: v0.9.5
+  commit: 2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01
+  version: 0.9.5
+  release_assets:
+    # Digest from the GitHub release metadata (2026-10-14), re-verified on download.
+    - name: herdr-linux-aarch64
+      url: https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-linux-aarch64
+      sha256: 17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c
+      platform: linux/aarch64
+      analyze: true
+
+license:
+  spdx: Apache-2.0
+  files: [LICENSE]
+  # Empty until a person has checked licence obligations (Apache-2.0 §4 and
+  # every linked component) and trademark use of the name "Herdr" for a
+  # modified build. Leaving it empty keeps the distribution gate on hold.
+  redistribution: ""
+  trademark: >-
+    Not reviewed. Apache-2.0 §6 grants no trademark rights; builds are named
+    "openguard-herdr" and describe themselves as an unofficial OpenGuard
+    Offline build of herdr. Confirm with the Herdr project before publishing.
+
+distribution:
+  name: openguard-herdr
+  notice: >-
+    Unofficial build. This is herdr 0.9.5 rebuilt by OpenGuard with the
+    changes listed below. It is not published, endorsed or supported by the
+    Herdr project; report problems with this build to OpenGuard, not upstream.
+
+target:
+  os: linux
+  arch: aarch64
+  triple: aarch64-unknown-linux-musl
+  artifact: herdr
+
+images:
+  builder: builder.Dockerfile
+
+build:
+  fetch: scripts/fetch.sh
+  script: scripts/build.sh
+  run_tests: true
+  memory: 6g
+  timeout_minutes: 90
+  env:
+    LIBGHOSTTY_VT_OPTIMIZE: ReleaseFast
+    LIBGHOSTTY_VT_SIMD: "true"
+
+analysis:
+  notes: ANALYSIS.md
+  source_exclude: [docs/website, target]
+  telemetry_symbols: [sentry, breakpad, crashpad, posthog, mixpanel, amplitude, segment_io, datadog, bugsnag, rollbar, opentelemetry, telemetry]
+
+dynamic:
+  script: scripts/dynamic.sh
+  idle_seconds: 45
+  self_binaries: [/og/bin/herdr]
+  functional_required: [server_starts, status_json, workspace_create, workspace_list, pane_command_output, pane_split, tab_create, config_check]
+  phases:
+    - {id: startup, trigger: automatic, description: "headless server start; first 5 s after its socket answers"}
+    - {id: idle, trigger: automatic, description: "no input for the idle window"}
+    - {id: functional, trigger: user, description: "workspace, pane, split, tab and config commands over the local API"}
+    - {id: workload, trigger: workload, description: "a shell inside a pane runs curl (stimulus for the workload/self split)"}
+    - {id: cmd-update, trigger: user, description: "herdr update"}
+    - {id: cmd-manifests, trigger: user, description: "herdr server update-agent-manifests"}
+    - {id: cmd-plugin, trigger: user, description: "herdr plugin install --yes ogulcancelik/herdr-plugin-examples"}
+    - {id: cmd-version, trigger: user, description: "herdr --version"}
+    - {id: shutdown, trigger: user, description: "herdr server stop"}
+  expectations:
+    # Positive controls: the scenario must see the original's traffic, or a
+    # clean result for the hardened build would mean nothing.
+    - {id: original-background-contacts-herdr-dev, subject: original, origin: self, phases: [startup, idle], rule: attempts, match: herdr.dev,
+       describe: "control: the upstream build contacts herdr.dev on its own at startup"}
+    - {id: original-update-contacts-herdr-dev, subject: original, origin: self, phases: [cmd-update], rule: attempts, match: herdr.dev,
+       describe: "control: upstream `herdr update` fetches the release manifest"}
+    - {id: original-manifests-contacts-herdr-dev, subject: original, origin: self, phases: [cmd-manifests], rule: attempts, match: herdr.dev,
+       describe: "control: upstream manifest update fetches the catalog"}
+    - {id: original-plugin-uses-git, subject: original, origin: self, phases: [cmd-plugin], rule: attempts,
+       describe: "control: upstream plugin install runs a networked git command"}
+    - {id: workload-traffic-observed, subject: hardened, origin: workload, phases: [workload], rule: attempts, match: workload-probe,
+       describe: "control: traffic from a shell in a pane is seen and attributed to the workload, not to herdr"}
+    # The offline build.
+    - {id: hardened-no-background-egress, subject: hardened, origin: self, phases: [startup, idle, functional, shutdown], rule: no_attempts,
+       describe: "no egress attempt by herdr itself without an explicit network command"}
+    - {id: hardened-update-no-egress, subject: hardened, origin: self, phases: [cmd-update], rule: no_attempts,
+       describe: "`herdr update` makes no network attempt"}
+    - {id: hardened-update-refuses, subject: hardened, rule: output_contains, step: cmd_update, contains: "self-update is disabled in this OpenGuard Offline build",
+       describe: "`herdr update` explains that self-update is disabled"}
+    - {id: hardened-manifests-no-egress, subject: hardened, origin: self, phases: [cmd-manifests], rule: no_attempts,
+       describe: "manifest update makes no network attempt"}
+    - {id: hardened-manifests-refuses, subject: hardened, rule: output_contains, step: cmd_manifests, contains: "downloading agent-detection manifests is disabled",
+       describe: "manifest update explains that downloads are disabled"}
+    - {id: hardened-plugin-no-egress, subject: hardened, origin: self, phases: [cmd-plugin], rule: no_attempts,
+       describe: "plugin install from GitHub makes no network attempt"}
+    - {id: hardened-plugin-refuses, subject: hardened, rule: output_contains, step: cmd_plugin, contains: "installing plugins from GitHub is disabled",
+       describe: "plugin install explains the local alternative"}
+    - {id: hardened-version-notice, subject: hardened, rule: output_contains, step: cmd_version, contains: "OpenGuard Offline build of herdr (unofficial",
+       describe: "`--version` identifies the build as unofficial"}
+
+profiles:
+  original:
+    title: Original Analysis
+    description: Analysis of the upstream release as published. Nothing is changed; run with --stages collect,analyze,report.
+    patches: []
+    policies: []
+
+  offline:
+    title: Offline
+    description: >-
+      Herdr makes no network request of its own. Background version and
+      agent-manifest checks are off, and the commands that would download
+      from herdr.dev, GitHub or Homebrew refuse with an explanation. Terminal
+      management, the local IPC sockets and SSH remote attach to a host the
+      user names are kept. Programs that users run inside panes (shells,
+      coding agents) are not restricted by this build.
+    patches:
+      - patches/offline/0001-og-off-00-build-notice.patch
+      - patches/offline/0002-og-off-01-background-checks.patch
+      - patches/offline/0003-og-off-02-self-update.patch
+      - patches/offline/0004-og-off-03-agent-manifests.patch
+      - patches/offline/0005-og-off-04-remote-asset-download.patch
+      - patches/offline/0006-og-off-05-github-plugin-install.patch
+    network:
+      external: []
+      internal: []
+      local:
+        - "unix-domain sockets herdr.sock and herdr-client.sock in the herdr config directory (client/server and API)"
+      user_initiated:
+        - "ssh to the host given with --remote (remote attach); no binary download"
+        - "git, run by herdr for local repository status and worktrees (local operations)"
+        - "browser opened via xdg-open/open for a link the user clicks"
+    feature_changes:
+      - "No 'update available' notices or release notes from herdr.dev."
+      - "`herdr update` and `herdr update channel set` refuse; replace the binary with a newer reviewed build instead."
+      - "Agent detection uses the manifests compiled into the binary; `herdr server update-agent-manifests` refuses."
+      - "`herdr plugin install` / `plugin update` from GitHub refuse; `herdr plugin link <path>` for a local checkout works."
+      - "Remote attach no longer downloads a herdr binary for the remote host; install it there yourself or set HERDR_REMOTE_BINARY."
+      - "`herdr --version` prints an extra line identifying this unofficial build."
+    constraints:
+      - "Previously cached remote agent-detection manifests in the herdr state directory (from an upstream install) are still read; delete ~/.local/state/herdr/agent-detection to rely only on built-in manifests."
+      - "Shells and coding agents started inside herdr keep whatever network access the system gives them; restrict them with OS or network policy."
+      - "Without self-update, security fixes arrive only as new reviewed builds: watch the catalog entry."
+      - "Verified on linux/aarch64 only."
+    policies:
+      - id: OG-OFF-00
+        title: Identify the build as unofficial
+        policy: distribution-identity
+        status: applied
+        reason: A modified build must not be mistaken for an official Herdr release (Apache-2.0 §4(b), trademark caution).
+        patches: [patches/offline/0001-og-off-00-build-notice.patch]
+        verify: [hardened-version-notice]
+        static_guards:
+          - {file: src/openguard_offline.rs, function: disabled, contains: BUILD_NOTICE}
+      - id: OG-OFF-01
+        title: Background version check and agent-manifest refresh disabled
+        policy: auto-update-and-remote-configuration
+        status: applied
+        reason: >-
+          At start and every 30 minutes the server fetches https://herdr.dev/latest.json
+          (or the Homebrew formula API) and https://herdr.dev/agent-detection/index.toml
+          plus per-agent manifests without user action. Observed dynamically in the
+          upstream build. The manifests change how agents are detected at run time
+          (remote configuration).
+        evidence:
+          - {path: src/app/mod.rs, line: 85, note: "AppPolicy::PRODUCTION background_updates: true"}
+          - {path: src/app/mod.rs, line: 101, note: "AppPolicy::HANDOFF_REPLACEMENT background_updates: true"}
+          - {path: src/app/mod.rs, line: 42, note: "AUTO_UPDATE_CHECK_INTERVAL = 30 min"}
+          - {path: src/app/mod.rs, line: 591, note: "version check thread spawned at startup"}
+          - {path: src/app/mod.rs, line: 599, note: "manifest check thread spawned at startup"}
+          - {path: src/config/model.rs, line: 43, note: "update.version_check defaults to true"}
+          - {path: src/config/model.rs, line: 44, note: "update.manifest_check defaults to true"}
+          - {path: src/update.rs, line: 25, note: "STABLE_UPDATE_MANIFEST_URL"}
+          - {path: src/detect/manifest_update.rs, line: 16, note: "DEFAULT_CATALOG_URL"}
+        patches: [patches/offline/0002-og-off-01-background-checks.patch]
+        feature_impact: No update notices or release notes; agent-detection rules are those built into this binary.
+        alternative: Upstream users can already set [update] version_check = false and manifest_check = false; this build enforces it regardless of config.
+        verify: [original-background-contacts-herdr-dev, hardened-no-background-egress]
+      - id: OG-OFF-02
+        title: Self-update refused
+        policy: auto-update-and-remote-configuration
+        status: applied
+        reason: >-
+          `herdr update` (and `herdr update channel set`) downloads an upstream binary
+          and replaces the running one; on Windows it runs a bundled PowerShell installer
+          with -ExecutionPolicy Bypass. That would silently swap this reviewed build for an
+          unreviewed one.
+        evidence:
+          - {path: src/update.rs, line: 2109, note: "self_update"}
+          - {path: src/update.rs, line: 645, note: "curl download of the release asset"}
+          - {path: src/update.rs, line: 756, note: "Windows: powershell -ExecutionPolicy Bypass installer"}
+          - {path: src/cli.rs, line: 219, note: "channel set calls self_update"}
+          - {path: src/update.rs, line: 336, note: "fetch_json_manifest (shared by update checks)"}
+          - {path: src/update.rs, line: 579, note: "check_homebrew_latest"}
+        patches: [patches/offline/0003-og-off-02-self-update.patch]
+        feature_impact: The binary cannot update itself.
+        alternative: Replace the file with a newer reviewed build (see SHA256SUMS of that build).
+        verify: [original-update-contacts-herdr-dev, hardened-update-no-egress, hardened-update-refuses]
+        static_guards:
+          - {file: src/update.rs, function: self_update, contains: openguard_offline::disabled}
+          - {file: src/update.rs, function: fetch_json_manifest, contains: openguard_offline::disabled}
+          - {file: src/update.rs, function: check_homebrew_latest, contains: openguard_offline::disabled}
+      - id: OG-OFF-03
+        title: Agent-detection manifest downloads refused
+        policy: auto-update-and-remote-configuration
+        status: applied
+        reason: The manual command `herdr server update-agent-manifests` reaches the same download path as the background refresh.
+        evidence:
+          - {path: src/detect/manifest_update.rs, line: 235, note: "check_and_update"}
+          - {path: src/detect/manifest_update.rs, line: 509, note: "fetch_text via curl, overridable by HERDR_AGENT_DETECTION_MANIFEST_CATALOG_URL"}
+          - {path: src/cli/server.rs, line: 108, note: "manual command"}
+        patches: [patches/offline/0004-og-off-03-agent-manifests.patch]
+        feature_impact: New agents or changed agent UIs released after 0.9.5 may be detected less accurately.
+        alternative: A newer reviewed build ships newer built-in manifests.
+        verify: [original-manifests-contacts-herdr-dev, hardened-manifests-no-egress, hardened-manifests-refuses]
+        static_guards:
+          - {file: src/detect/manifest_update.rs, function: check_and_update, contains: openguard_offline::disabled}
+      - id: OG-OFF-04
+        title: Remote attach does not download release binaries
+        policy: runtime-code-download
+        status: applied
+        reason: >-
+          When the remote host lacks a matching herdr and differs in platform, remote
+          attach downloads a release binary listed in herdr.dev/latest.json (SHA-256 check
+          is optional in the code) and installs it on that host over SSH.
+        evidence:
+          - {path: src/remote/attach.rs, line: 1459, note: "Windows remote install downloads when no override package"}
+          - {path: src/remote/attach.rs, line: 2446, note: "download_release_asset"}
+          - {path: src/remote/attach.rs, line: 2517, note: "remote_release_asset fetches the manifest"}
+        patches: [patches/offline/0005-og-off-04-remote-asset-download.patch]
+        feature_impact: Remote hosts need herdr installed in advance (or HERDR_REMOTE_BINARY pointing at a local file). Same-platform remotes are still seeded from the local binary as upstream does.
+        alternative: Copy this reviewed build to the remote host.
+        verify: []
+        static_guards:
+          - {file: src/remote/attach.rs, function: remote_release_asset, contains: openguard_offline::disabled}
+      - id: OG-OFF-05
+        title: Plugin install/update from GitHub refused
+        policy: runtime-code-download
+        status: applied
+        reason: >-
+          `herdr plugin install owner/repo` clones a GitHub repository and the plugin then
+          runs code inside herdr. Downloading code at run time is outside the Offline profile.
+        evidence:
+          - {path: src/cli/plugin.rs, line: 197, note: "plugin_install"}
+          - {path: src/cli/plugin.rs, line: 224, note: "plugin_update"}
+          - {path: src/cli/plugin.rs, line: 1095, note: "run_git: fetch from github.com"}
+        patches: [patches/offline/0006-og-off-05-github-plugin-install.patch]
+        feature_impact: No installing or updating plugins from GitHub by name.
+        alternative: Review a plugin checkout yourself and use `herdr plugin link <path>`.
+        verify: [original-plugin-uses-git, hardened-plugin-no-egress, hardened-plugin-refuses]
+        static_guards:
+          - {file: src/cli/plugin.rs, function: plugin_install, contains: openguard_offline::disabled}
+          - {file: src/cli/plugin.rs, function: plugin_update, contains: openguard_offline::disabled}
+      # Decisions to change nothing, with their reasons.
+      - id: OG-OFF-N1
+        title: Telemetry and crash reporting
+        policy: telemetry
+        status: not_applied
+        reason: >-
+          Nothing to remove: no telemetry or crash-reporting code was found in herdr,
+          no SDK symbols are linked, and the binary contains no HTTP/TLS client. The
+          vendored Ghostty tree includes Sentry/Breakpad packages, but they are lazy Zig
+          dependencies the lib-vt build never requests: the build succeeds with the network
+          disabled and without them fetched.
+        evidence:
+          - {path: vendor/libghostty-vt/build.zig.zon, line: 0, note: "sentry and breakpad declared lazy in pkg/*/build.zig.zon"}
+      - id: OG-OFF-N2
+        title: SSH remote attach
+        policy: remote-access
+        status: not_applied
+        reason: Core feature, started only by the user with an explicit host (`--remote`). It connects only to that host, which may be on an internal network.
+        evidence:
+          - {path: src/remote/attach.rs, line: 758, note: "ssh to the user-supplied target"}
+      - id: OG-OFF-N3
+        title: Local IPC sockets
+        policy: local-ipc
+        status: not_applied
+        reason: The client/server split and the CLI API depend on two unix-domain sockets in the user's config directory; no TCP/UDP listener exists (observed).
+      - id: OG-OFF-N4
+        title: Agent integrations write into other tools' config files
+        policy: file-system-access
+        status: not_applied
+        reason: >-
+          `herdr integration install` edits hook configuration of Claude Code, Codex and
+          others. It runs only when the user asks and writes local files; documented, not
+          changed.

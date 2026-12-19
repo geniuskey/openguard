@@ -1,0 +1,28 @@
+rules:
+  - id: og.supply.pipe-to-shell
+    languages: [bash]
+    severity: WARNING
+    message: Downloads and executes a script in one step.
+    metadata: {area: supply_chain, og_severity: medium}
+    pattern-either:
+      - pattern: curl ... | sh
+      - pattern: curl ... | bash
+      - pattern: wget ... | sh
+      - pattern: wget ... | bash
+  - id: og.supply.ps-download-exec
+    languages: [generic]
+    paths: {include: ["*.ps1"]}
+    severity: WARNING
+    message: PowerShell downloads content (Invoke-WebRequest / Invoke-RestMethod / DownloadFile).
+    metadata: {area: supply_chain, og_severity: low}
+    pattern-either:
+      - pattern: Invoke-WebRequest
+      - pattern: Invoke-RestMethod
+      - pattern: DownloadFile
+  - id: og.supply.ps-execution-policy-bypass
+    languages: [generic]
+    paths: {include: ["*.ps1", "*.rs"]}
+    severity: INFO
+    message: Runs PowerShell with -ExecutionPolicy Bypass.
+    metadata: {area: system, og_severity: info}
+    pattern: ExecutionPolicy ... Bypass

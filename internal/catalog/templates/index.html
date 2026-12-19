@@ -1,0 +1,21 @@
+{{template "head" (head "Catalog" "" (canon ""))}}
+<h1>Catalog</h1>
+<p class="lede">Each entry is one upstream version, one policy profile and one platform. Status, gate and review date are shown before anything else.</p>
+<table class="list">
+<thead><tr><th>Program</th><th>Upstream</th><th>Profile</th><th>Platform</th><th>Status</th><th>Gate</th><th>Analysed</th><th>Re-review due</th></tr></thead>
+<tbody>
+{{range .Entries}}{{$r := .Latest}}
+<tr class="st-{{$r.Status}}">
+<td><a href="entries/{{.ID}}.html">{{$r.Program}}</a></td>
+<td>{{$r.Upstream.Version}} <code>{{short $r.Upstream.Commit}}</code></td>
+<td>{{$r.Profile.Title}}</td>
+<td>{{$r.Platform}}</td>
+<td><span class="badge b-{{$r.Status}}">{{statusLabel $r.Status}}</span></td>
+<td><span class="badge g-{{$r.Gate.Status}}">{{$r.Gate.Status}}</span></td>
+<td>{{date $r.AnalysedAt}}</td>
+<td>{{if .Expired}}<span class="badge b-revoked">overdue {{$r.ReviewBy}}</span>{{else}}{{$r.ReviewBy}}{{end}}</td>
+</tr>
+{{else}}<tr><td colspan="8">No records yet.</td></tr>{{end}}
+</tbody></table>
+<p class="small">Machine-readable: <a href="catalog.json">catalog.json</a>.</p>
+{{template "foot" .Generated}}

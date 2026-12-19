@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: OpenGuard recipe <recipes@openguard.invalid>
+Date: Sat, 19 Dec 2026 00:00:00 +0000
+Subject: [PATCH] OG-OFF-01: disable background version and agent-manifest
+ checks
+
+---
+ src/app/mod.rs | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/src/app/mod.rs b/src/app/mod.rs
+index 6effa3a5..7f66e8d7 100644
+--- a/src/app/mod.rs
++++ b/src/app/mod.rs
+@@ -78,11 +78,12 @@ pub(crate) struct AppPolicy {
+ }
+ 
+ impl AppPolicy {
++    // OpenGuard Offline: background update and agent-manifest checks are off.
+     pub(crate) const PRODUCTION: Self = Self {
+         restore_session: true,
+         persist_session: true,
+         persist_plugin_registry: true,
+-        background_updates: true,
++        background_updates: false,
+     };
+ 
+     #[cfg(test)]
+@@ -94,11 +95,12 @@ impl AppPolicy {
+     };
+ 
+     #[cfg(unix)]
++    // OpenGuard Offline: background update and agent-manifest checks are off.
+     pub(crate) const HANDOFF_REPLACEMENT: Self = Self {
+         restore_session: false,
+         persist_session: true,
+         persist_plugin_registry: true,
+-        background_updates: true,
++        background_updates: false,
+     };
+ }
+ 

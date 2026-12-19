@@ -1,0 +1,55 @@
+#!/usr/bin/python3 -I
+"""OpenGuard git shim: records every git invocation, refuses network-capable
+subcommands, and forwards local ones (status, rev-parse, worktree ...) to the
+real git so local features keep working."""
+import json, os, sys, time
+
+NETWORK_SUBCOMMANDS = {"clone", "fetch", "pull", "push", "ls-remote"}
+
+def subcommand(args):
+    skip = False
+    for a in args:
+        if skip:
+            skip = False
+            continue
+        if a in ("-C", "-c", "--git-dir", "--work-tree", "--namespace"):
+            skip = True
+            continue
+        if a.startswith("-"):
+            continue
+        return a
+    return ""
+
+def main():
+    args = sys.argv[1:]
+    sub = subcommand(args)
+    network = sub in NETWORK_SUBCOMMANDS
+    out_dir = os.environ.get("OG_OUT", "/og/out")
+    try:
+        with open(os.path.join(out_dir, "phase")) as f:
+            phase = f.read().strip()
+    except OSError:
+        phase = "unknown"
+    ppid = os.getppid()
+    try:
+        pexe = os.readlink(f"/proc/{ppid}/exe")
+    except OSError:
+        pexe = ""
+    event = {
+        "time": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()) + f".{int(time.time()*1e6)%1000000:06d}Z",
+        "tool": "git", "subcommand": sub, "argv": args, "phase": phase,
+        "pid": os.getpid(), "ancestry": [{"pid": ppid, "exe": pexe, "argv": []}],
+        "outcome": "refused_by_shim" if network else "forwarded_local",
+    }
+    name = "egress-attempts.jsonl" if network else "git-local.jsonl"
+    try:
+        with open(os.path.join(out_dir, name), "a") as f:
+            f.write(json.dumps(event) + "\n")
+    except OSError:
+        pass
+    if network:
+        sys.stderr.write("openguard-observer: git %s blocked (network disabled in analysis sandbox)\n" % sub)
+        sys.exit(128)
+    os.execv("/usr/bin/git", ["git"] + args)
+
+main()

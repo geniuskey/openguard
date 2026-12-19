@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: OpenGuard recipe <recipes@openguard.invalid>
+Date: Sat, 19 Dec 2026 00:00:00 +0000
+Subject: [PATCH] OG-OFF-03: refuse agent-detection manifest downloads
+
+---
+ src/detect/manifest_update.rs | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/src/detect/manifest_update.rs b/src/detect/manifest_update.rs
+index 33493059..331953e3 100644
+--- a/src/detect/manifest_update.rs
++++ b/src/detect/manifest_update.rs
+@@ -233,6 +233,11 @@ pub(crate) struct ManifestUpdateOutput {
+ }
+ 
+ pub(crate) fn check_and_update() -> Result<ManifestUpdateOutput, String> {
++    if !cfg!(test) {
++        return Err(crate::openguard_offline::disabled(
++            "downloading agent-detection manifests",
++        ));
++    }
+     check_and_update_from_url(&catalog_url())
+ }
+ 

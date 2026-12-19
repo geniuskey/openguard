@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: OpenGuard recipe <recipes@openguard.invalid>
+Date: Sat, 19 Dec 2026 00:00:00 +0000
+Subject: [PATCH] OG-OFF-05: refuse plugin install/update from GitHub
+
+---
+ src/cli/plugin.rs | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/src/cli/plugin.rs b/src/cli/plugin.rs
+index 3d9b4a54..d441a230 100644
+--- a/src/cli/plugin.rs
++++ b/src/cli/plugin.rs
+@@ -195,6 +195,13 @@ fn parse_plugin_install_args(args: &[String]) -> Result<PluginInstallArgs, Strin
+ }
+ 
+ fn plugin_install(args: &[String]) -> std::io::Result<i32> {
++    if !cfg!(test) {
++        eprintln!(
++            "{}; use `herdr plugin link <path>` for a local plugin checkout",
++            crate::openguard_offline::disabled("installing plugins from GitHub")
++        );
++        return Ok(1);
++    }
+     let PluginInstallArgs {
+         source,
+         requested_ref,
+@@ -222,6 +229,13 @@ fn plugin_install(args: &[String]) -> std::io::Result<i32> {
+ }
+ 
+ fn plugin_update(args: &[String]) -> std::io::Result<i32> {
++    if !cfg!(test) {
++        eprintln!(
++            "{}; update the local checkout and re-run `herdr plugin link <path>`",
++            crate::openguard_offline::disabled("updating plugins from GitHub")
++        );
++        return Ok(1);
++    }
+     let mut targets = Vec::new();
+     let mut yes = false;
+     for arg in args {

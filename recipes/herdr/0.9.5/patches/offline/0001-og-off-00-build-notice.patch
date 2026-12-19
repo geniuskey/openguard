@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: OpenGuard recipe <recipes@openguard.invalid>
+Date: Sat, 19 Dec 2026 00:00:00 +0000
+Subject: [PATCH] OG-OFF-00: mark build as OpenGuard Offline (version notice +
+ shared error text)
+
+---
+ src/main.rs              |  2 ++
+ src/openguard_offline.rs | 15 +++++++++++++++
+ 2 files changed, 17 insertions(+)
+ create mode 100644 src/openguard_offline.rs
+
+diff --git a/src/main.rs b/src/main.rs
+index f97e7e2b..2fb78378 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -33,6 +33,7 @@ mod layout;
+ mod logging;
+ mod metadata_tokens;
+ mod noninteractive_process;
++mod openguard_offline;
+ mod pane;
+ use ghostty_vt::pane_graphics_files;
+ mod persist;
+@@ -725,6 +726,7 @@ fn main() -> io::Result<()> {
+     if args.iter().any(|a| a == "--version" || a == "-V") {
+         platform::begin_cli_output();
+         println!("herdr {}", crate::build_info::version());
++        println!("{}", crate::openguard_offline::BUILD_NOTICE);
+         return Ok(());
+     }
+ 
+diff --git a/src/openguard_offline.rs b/src/openguard_offline.rs
+new file mode 100644
+index 00000000..f015e30f
+--- /dev/null
++++ b/src/openguard_offline.rs
+@@ -0,0 +1,15 @@
++//! OpenGuard Offline build marker.
++//!
++//! This file is added by the OpenGuard `offline` recipe for herdr. It is not
++//! part of upstream Herdr. Network features that fetch from herdr.dev, GitHub
++//! or Homebrew are disabled in this build; see OPENGUARD_CHANGES.md shipped
++//! with the build for the full list and the upstream source lines involved.
++
++/// Shown in `--version` output and in every refused network operation.
++pub(crate) const BUILD_NOTICE: &str =
++    "OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)";
++
++/// Error text for a network operation that this build refuses.
++pub(crate) fn disabled(what: &str) -> String {
++    format!("{what} is disabled in this {BUILD_NOTICE}")
++}
