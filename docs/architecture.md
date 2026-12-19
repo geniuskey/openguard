@@ -131,8 +131,16 @@ user's is on it.
    - the cloud VM agent;
    - DNS from the DNS client service.
 
-   The runner needs all of these to stay in contact with GitHub. Without
-   the job daemon, jobs lost contact after about ten minutes and hung. It turns on auditing of
+   The runner and GitHub's agents need this access to stay in contact
+   with GitHub.
+   - Microsoft Defender's cloud lookups and automatic sample submission
+     are turned off, so no analysed file is uploaded anywhere.
+   - The work directories are excluded from Defender's real-time
+     scanning. With the network blocked, each new executable from the
+     build otherwise waits for a cloud verdict that never arrives.
+   - Two CI builds stalled until this was in place. A diagnostic run
+     (`windows-isolation-diagnostic.yml`) showed that the runner itself
+     stays connected through the block. It turns on auditing of
    process creation (4688, with command lines) and of Windows Filtering
    Platform connections (5156 permitted, 5157 blocked), and the DNS client
    log (3006).

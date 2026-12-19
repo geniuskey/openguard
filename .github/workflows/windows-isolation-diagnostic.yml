@@ -5,8 +5,6 @@
 name: Windows isolation diagnostic
 on:
   workflow_dispatch:
-  pull_request:
-    paths: [".github/workflows/windows-isolation-diagnostic.yml"]
 permissions:
   contents: read
 jobs:

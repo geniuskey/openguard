@@ -25,14 +25,14 @@ $runner = @()
 foreach ($name in "Runner.Listener", "Runner.Worker", "Runner.PluginHost", "WindowsAzureGuestAgent", "WaAppAgent") {
   foreach ($p in Get-Process -Name $name -ErrorAction SilentlyContinue) { if ($p.Path) { $runner += $p.Path } }
 }
-# GitHub's hosted-runner job daemon (a randomly named copy under %TEMP%,
+# GitHub's hosted-runner agents: the job daemon (a randomly named copy under %TEMP%,
 # e.g. provjobd.exe818280456): when it cannot connect, the runner loses
 # contact with GitHub after roughly ten minutes and the job hangs.
 # Its path comes with 8.3 short names (C:\Users\RUNNER~1\...), which the
 # firewall rejects, so it is expanded first; the rule is best effort.
 Add-Type -Namespace OG -Name Native -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern uint GetLongPathName(string s, System.Text.StringBuilder b, uint n);'
 $daemons = @()
-foreach ($p in Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like "provjobd*" }) {
+foreach ($p in Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like "provjobd*" -or $_.ProcessName -eq "hosted-compute-agent" }) {
   if ($p.Path) { $sb = New-Object System.Text.StringBuilder 1024; if ([OG.Native]::GetLongPathName($p.Path, $sb, 1024) -gt 0) { $daemons += $sb.ToString() } else { $daemons += $p.Path } }
 }
 $runner = @($runner | Sort-Object -Unique)
@@ -55,6 +55,18 @@ if ($dns.Count -gt 0) {
   $svchost = Join-Path $env:SystemRoot "System32\svchost.exe"
   New-NetFirewallRule -DisplayName "OpenGuard: DNS client service" -Direction Outbound -Action Allow -Program $svchost -Service Dnscache -Protocol UDP -RemotePort 53 -RemoteAddress $dns -Profile Any | Out-Null
   New-NetFirewallRule -DisplayName "OpenGuard: DNS client service (TCP)" -Direction Outbound -Action Allow -Program $svchost -Service Dnscache -Protocol TCP -RemotePort 53 -RemoteAddress $dns -Profile Any | Out-Null
+}
+# Microsoft Defender: no cloud lookups and no automatic sample submission
+# (OpenGuard never uploads analysed files to an outside service), and no
+# real-time scanning of the build and analysis directories. With the
+# network blocked, each new executable otherwise waits for a cloud verdict
+# that never comes, and a build that creates hundreds of them stalls.
+try {
+  Set-MpPreference -MAPSReporting Disabled -SubmitSamplesConsent NeverSend -ErrorAction Stop
+  foreach ($d in @("$env:GITHUB_WORKSPACE\work", "$env:GITHUB_WORKSPACE\bin", "$((Get-Location).Drive.Root)og", "C:\og-tools")) { Add-MpPreference -ExclusionPath $d -ErrorAction Stop }
+  Write-Host "Defender: cloud lookups and sample submission off; work directories excluded from real-time scanning"
+} catch {
+  Write-Warning "could not change Microsoft Defender settings: $($_.Exception.Message)"
 }
 Set-NetFirewallProfile -All -Enabled True -DefaultInboundAction Block -DefaultOutboundAction Block
 
