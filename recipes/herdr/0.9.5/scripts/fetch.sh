@@ -26,4 +26,4 @@ rm -rf /og/cache/zig-pkg && cp -r /tmp/zproj/zig-pkg /og/cache/zig-pkg
 # The engine reads and hashes the cache as the host user, which on a Linux
 # host is not necessarily uid 1000: make everything world-readable (some
 # crate archives carry 0600 files).
-chmod -R a+rX /og/cache
+find /og/cache -mindepth 1 -user "$(id -u)" -exec chmod a+rX {} +

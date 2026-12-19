@@ -111,5 +111,5 @@ phase done
 find /tmp -xdev -newer /tmp/og-start-marker \( -type f -o -type s \) -printf '%y %s %p\n' 2>/dev/null \
   | grep -v "^. [0-9]* $OUT" | sort -k3 > "$OUT/files-changed.txt"
 # Readable by the host user, whatever its uid.
-chmod -R a+rX "$OUT" 2>/dev/null
+find "$OUT" -mindepth 1 -user "$(id -u)" -exec chmod a+rX {} + 2>/dev/null
 exit 0

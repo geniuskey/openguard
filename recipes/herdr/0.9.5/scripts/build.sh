@@ -39,4 +39,4 @@ if [ "${OG_RUN_TESTS:-0}" = "1" ]; then
   echo $? > /og/out/unit-tests.rc
 fi
 # Readable by the host user, whatever its uid.
-chmod -R a+rX /og/out
+find /og/out -mindepth 1 -user "$(id -u)" -exec chmod a+rX {} +
