@@ -1,0 +1,1509 @@
+{
+  "schema": "openguard.network-report/v2",
+  "generated": "2026-12-19T05:14:36Z",
+  "program": "Herdr 0.9.5 (windows/x86_64)",
+  "profile": "offline",
+  "declared_policy": {
+    "external": [],
+    "internal": [],
+    "local": [
+      "unix-domain sockets herdr.sock and herdr-client.sock in the herdr config directory (Linux), named pipes on Windows (client/server and API)"
+    ],
+    "user_initiated": [
+      "ssh to the host given with --remote (remote attach); no binary download",
+      "git, run by herdr for local repository status and worktrees (local operations)",
+      "browser opened via xdg-open/open for a link the user clicks"
+    ]
+  },
+  "subjects": {
+    "windows/hardened": {
+      "subject": "hardened",
+      "environment": "windows",
+      "environment_kind": "host",
+      "binary_sha256": "1d2e054c19bf5b23b320d29565c6f3004ae072767add22c6fb680d5ecb8bf347",
+      "image": "host",
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/git replaced by the og-observe recording shim next to the program and first on PATH; git network subcommands refused, local ones forwarded",
+        "environment": "The disposable Windows VM the engine runs on, outbound traffic blocked by Windows Firewall",
+        "idle": "45s with no input after startup",
+        "network": "disposable VM, Windows Firewall outbound default Block on all profiles; probes to 1.1.1.1:443, 8.8.8.8:53 and an IPv6 address failed",
+        "runner": "win22 20261213.394.1",
+        "test_data": "fresh empty HOME, XDG config/state directories and working directory; no real accounts, credentials or user files",
+        "tracing": "Windows security audit: process creation (4688, with command line), Filtering Platform connections (5156 allowed, 5157 blocked); DNS client log (3006)"
+      },
+      "phases": [
+        {
+          "phase": "startup",
+          "time": "2026-12-19T05:11:49.113758Z"
+        },
+        {
+          "phase": "idle",
+          "time": "2026-12-19T05:11:54.306035Z"
+        },
+        {
+          "phase": "functional",
+          "time": "2026-12-19T05:12:39.913978Z"
+        },
+        {
+          "phase": "workload",
+          "time": "2026-12-19T05:12:40.762481Z"
+        },
+        {
+          "phase": "cmd-update",
+          "time": "2026-12-19T05:12:40.954981Z"
+        },
+        {
+          "phase": "cmd-manifests",
+          "time": "2026-12-19T05:12:40.982208Z"
+        },
+        {
+          "phase": "cmd-plugin",
+          "time": "2026-12-19T05:12:41.009596Z"
+        },
+        {
+          "phase": "cmd-version",
+          "time": "2026-12-19T05:12:41.041692Z"
+        },
+        {
+          "phase": "shutdown",
+          "time": "2026-12-19T05:12:41.203977Z"
+        },
+        {
+          "phase": "done",
+          "time": "2026-12-19T05:12:41.636806Z"
+        }
+      ],
+      "egress_attempts": [
+        {
+          "time": "2026-12-19T05:12:40.904160Z",
+          "tool": "curl",
+          "argv": [
+            "-s",
+            "https://workload-probe.openguard.invalid/"
+          ],
+          "phase": "workload",
+          "trigger": "workload",
+          "origin": "workload",
+          "parent": "pwsh.exe",
+          "destination": "https://workload-probe.openguard.invalid/",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 6756,
+              "exe": "pwsh.exe",
+              "argv": null
+            },
+            {
+              "pid": 6744,
+              "exe": "herdr.exe",
+              "argv": null
+            },
+            {
+              "pid": 1344,
+              "exe": "pwsh.exe",
+              "argv": null
+            },
+            {
+              "pid": 5820,
+              "exe": "openguard.exe",
+              "argv": null
+            },
+            {
+              "pid": 2940,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 6076,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 7792,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 1256,
+              "exe": "Runner.Worker.exe",
+              "argv": null
+            }
+          ]
+        }
+      ],
+      "ip_socket_syscalls": [
+        {
+          "log": "windows-events.jsonl",
+          "pid": 3060,
+          "exe": "\\device\\harddiskvolume4\\program files\\powershell\\7\\pwsh.exe",
+          "time": "2026-12-19T05:12:41.015070Z",
+          "call": "connect",
+          "family": "AF_INET",
+          "address": "23.35.30.73:80",
+          "result": "blocked"
+        },
+        {
+          "log": "windows-events.jsonl",
+          "pid": 1908,
+          "exe": "\\device\\harddiskvolume4\\program files\\powershell\\7\\pwsh.exe",
+          "time": "2026-12-19T05:12:40.987569Z",
+          "call": "connect",
+          "family": "AF_INET",
+          "address": "23.35.30.73:80",
+          "result": "blocked"
+        },
+        {
+          "log": "windows-events.jsonl",
+          "pid": 6756,
+          "exe": "\\device\\harddiskvolume4\\program files\\powershell\\7\\pwsh.exe",
+          "time": "2026-12-19T05:12:40.245075Z",
+          "call": "connect",
+          "family": "AF_INET",
+          "address": "23.35.30.73:80",
+          "result": "blocked"
+        }
+      ],
+      "unix_listeners": [
+        {
+          "log": "snapshots/idle.json",
+          "pid": 0,
+          "exe": "",
+          "time": "",
+          "call": "listen",
+          "family": "pipe",
+          "address": "\\\\.\\pipe\\D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-home\\config\\herdr\\herdr.sock",
+          "result": ""
+        },
+        {
+          "log": "snapshots/idle.json",
+          "pid": 0,
+          "exe": "",
+          "time": "",
+          "call": "listen",
+          "family": "pipe",
+          "address": "\\\\.\\pipe\\D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-home\\config\\herdr\\herdr-client.sock",
+          "result": ""
+        }
+      ],
+      "ip_listeners": null,
+      "spawned_executables": {
+        "C:\\Program Files\\PowerShell\\7\\pwsh.exe": 3,
+        "C:\\Windows\\System32\\conhost.exe": 1,
+        "\\Device\\HarddiskVolume6\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\conpty\\x64\\OpenConsole.exe": 3,
+        "\\Device\\HarddiskVolume6\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe": 19,
+        "\\Device\\HarddiskVolume6\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-shims\\curl.exe": 1
+      },
+      "functional": [
+        {
+          "check": "server_starts",
+          "result": "pass",
+          "detail": "headless server reachable over its local named pipe"
+        },
+        {
+          "check": "status_json",
+          "result": "pass",
+          "detail": "herdr status server --json"
+        },
+        {
+          "check": "workspace_create",
+          "result": "pass",
+          "detail": "workspace created"
+        },
+        {
+          "check": "workspace_list",
+          "result": "pass",
+          "detail": "label visible in list"
+        },
+        {
+          "check": "pane_command_output",
+          "result": "pass",
+          "detail": "shell in pane ran a command and its output was read back"
+        },
+        {
+          "check": "pane_split",
+          "result": "pass",
+          "detail": "pane split"
+        },
+        {
+          "check": "tab_create",
+          "result": "pass",
+          "detail": "tab created"
+        },
+        {
+          "check": "config_check",
+          "result": "pass",
+          "detail": "config check"
+        }
+      ],
+      "steps": [
+        {
+          "step": "status",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:12:39.922228Z",
+          "end": "2026-12-19T05:12:39.933376Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "status",
+            "server",
+            "--json"
+          ]
+        },
+        {
+          "step": "ws_create",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:12:39.946971Z",
+          "end": "2026-12-19T05:12:39.971396Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "workspace",
+            "create",
+            "--cwd",
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-home\\work",
+            "--label",
+            "og-functional"
+          ]
+        },
+        {
+          "step": "ws_list",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:12:39.984303Z",
+          "end": "2026-12-19T05:12:39.995211Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "workspace",
+            "list"
+          ]
+        },
+        {
+          "step": "pane_list",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:12:40.012670Z",
+          "end": "2026-12-19T05:12:40.024644Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "pane",
+            "list"
+          ]
+        },
+        {
+          "step": "pane_run",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:12:40.046878Z",
+          "end": "2026-12-19T05:12:40.058991Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "pane",
+            "run",
+            "w1:p1",
+            "Write-Output ('OG_FUNCTIONAL_' + (6*7))"
+          ]
+        },
+        {
+          "step": "pane_wait",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:12:40.065609Z",
+          "end": "2026-12-19T05:12:40.582887Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "pane",
+            "wait-output",
+            "w1:p1",
+            "--match",
+            "OG_FUNCTIONAL_42",
+            "--timeout",
+            "60000"
+          ]
+        },
+        {
+          "step": "pane_read",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:12:40.595847Z",
+          "end": "2026-12-19T05:12:40.607302Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "pane",
+            "read",
+            "w1:p1",
+            "--lines",
+            "20"
+          ]
+        },
+        {
+          "step": "pane_split",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:12:40.613960Z",
+          "end": "2026-12-19T05:12:40.631064Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "pane",
+            "split",
+            "w1:p1",
+            "--direction",
+            "right"
+          ]
+        },
+        {
+          "step": "tab_create",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:12:40.644689Z",
+          "end": "2026-12-19T05:12:40.662584Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "tab",
+            "create",
+            "--label",
+            "og-tab"
+          ]
+        },
+        {
+          "step": "config_check",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:12:40.682946Z",
+          "end": "2026-12-19T05:12:40.693588Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "config",
+            "check"
+          ]
+        },
+        {
+          "step": "workload_probe",
+          "phase": "workload",
+          "rc": 0,
+          "start": "2026-12-19T05:12:40.785828Z",
+          "end": "2026-12-19T05:12:40.801366Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "pane",
+            "run",
+            "w1:p1",
+            "Write-Output ('OG_CURL=' + (Get-Command curl.exe).Source) ; \u0026 'D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-shims\\curl.exe' -s https://workload-probe.openguard.invalid/ ; Write-Output ('OG_WORKLOAD_' + 'DONE')"
+          ]
+        },
+        {
+          "step": "workload_wait",
+          "phase": "workload",
+          "rc": 0,
+          "start": "2026-12-19T05:12:40.818288Z",
+          "end": "2026-12-19T05:12:40.947497Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "pane",
+            "wait-output",
+            "w1:p1",
+            "--match",
+            "OG_WORKLOAD_DONE",
+            "--timeout",
+            "90000"
+          ]
+        },
+        {
+          "step": "cmd_update",
+          "phase": "cmd-update",
+          "rc": 1,
+          "start": "2026-12-19T05:12:40.961659Z",
+          "end": "2026-12-19T05:12:40.974366Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "update"
+          ]
+        },
+        {
+          "step": "cmd_manifests",
+          "phase": "cmd-manifests",
+          "rc": 1,
+          "start": "2026-12-19T05:12:40.989599Z",
+          "end": "2026-12-19T05:12:41.000346Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "server",
+            "update-agent-manifests"
+          ]
+        },
+        {
+          "step": "cmd_plugin",
+          "phase": "cmd-plugin",
+          "rc": 1,
+          "start": "2026-12-19T05:12:41.018251Z",
+          "end": "2026-12-19T05:12:41.032002Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "plugin",
+            "install",
+            "--yes",
+            "ogulcancelik/herdr-plugin-examples"
+          ]
+        },
+        {
+          "step": "cmd_version",
+          "phase": "cmd-version",
+          "rc": 0,
+          "start": "2026-12-19T05:12:41.106734Z",
+          "end": "2026-12-19T05:12:41.130113Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "--version"
+          ]
+        },
+        {
+          "step": "server_stop",
+          "phase": "shutdown",
+          "rc": 0,
+          "start": "2026-12-19T05:12:41.351172Z",
+          "end": "2026-12-19T05:12:41.617527Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-bin\\herdr.exe",
+            "server",
+            "stop"
+          ]
+        }
+      ],
+      "dns_queries": [
+        {
+          "time": "2026-12-19T05:12:41.012377Z",
+          "pid": 3060,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        },
+        {
+          "time": "2026-12-19T05:12:41.012275Z",
+          "pid": 3060,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        },
+        {
+          "time": "2026-12-19T05:12:40.982839Z",
+          "pid": 1908,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        },
+        {
+          "time": "2026-12-19T05:12:40.982816Z",
+          "pid": 1908,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        },
+        {
+          "time": "2026-12-19T05:12:40.237084Z",
+          "pid": 6756,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        },
+        {
+          "time": "2026-12-19T05:12:40.237044Z",
+          "pid": 6756,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        }
+      ],
+      "files_changed": [
+        "f 0 D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-home\\config\\herdr\\.plugins.lock\r",
+        "f 1921 D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-home\\config\\herdr\\session-snapshots\\session-000000000000000000001797657161584626500-6744-0.json\r",
+        "f 1921 D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-home\\config\\herdr\\session.json\r",
+        "f 7297 D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\hardened-home\\config\\herdr\\herdr-server.log"
+      ],
+      "resources": {
+        "memory_kb": "14500",
+        "peak_memory_kb": "14548",
+        "threads": "8"
+      },
+      "raw_dir": "stages/observe/windows/hardened"
+    },
+    "windows/original": {
+      "subject": "original",
+      "environment": "windows",
+      "environment_kind": "host",
+      "binary_sha256": "cd877c8744296f4a38a2703bf13cf11728973649ec54959959c4587ffe5368b2",
+      "image": "host",
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/git replaced by the og-observe recording shim next to the program and first on PATH; git network subcommands refused, local ones forwarded",
+        "environment": "The disposable Windows VM the engine runs on, outbound traffic blocked by Windows Firewall",
+        "idle": "45s with no input after startup",
+        "network": "disposable VM, Windows Firewall outbound default Block on all profiles; probes to 1.1.1.1:443, 8.8.8.8:53 and an IPv6 address failed",
+        "runner": "win22 20261213.394.1",
+        "test_data": "fresh empty HOME, XDG config/state directories and working directory; no real accounts, credentials or user files",
+        "tracing": "Windows security audit: process creation (4688, with command line), Filtering Platform connections (5156 allowed, 5157 blocked); DNS client log (3006)"
+      },
+      "phases": [
+        {
+          "phase": "startup",
+          "time": "2026-12-19T05:10:50.419898Z"
+        },
+        {
+          "phase": "idle",
+          "time": "2026-12-19T05:10:55.564249Z"
+        },
+        {
+          "phase": "functional",
+          "time": "2026-12-19T05:11:41.220651Z"
+        },
+        {
+          "phase": "workload",
+          "time": "2026-12-19T05:11:42.068384Z"
+        },
+        {
+          "phase": "cmd-update",
+          "time": "2026-12-19T05:11:42.247977Z"
+        },
+        {
+          "phase": "cmd-manifests",
+          "time": "2026-12-19T05:11:42.309924Z"
+        },
+        {
+          "phase": "cmd-plugin",
+          "time": "2026-12-19T05:11:42.450818Z"
+        },
+        {
+          "phase": "cmd-version",
+          "time": "2026-12-19T05:11:42.691084Z"
+        },
+        {
+          "phase": "shutdown",
+          "time": "2026-12-19T05:11:42.713195Z"
+        },
+        {
+          "phase": "done",
+          "time": "2026-12-19T05:11:43.195099Z"
+        }
+      ],
+      "egress_attempts": [
+        {
+          "time": "2026-12-19T05:10:50.722021Z",
+          "tool": "curl",
+          "argv": [
+            "-sfL",
+            "--retry",
+            "2",
+            "--connect-timeout",
+            "5",
+            "--max-time",
+            "15",
+            "--max-filesize",
+            "262144",
+            "https://herdr.dev/agent-detection/index.toml"
+          ],
+          "phase": "startup",
+          "trigger": "automatic",
+          "origin": "self",
+          "parent": "herdr.exe",
+          "destination": "https://herdr.dev/agent-detection/index.toml",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 5376,
+              "exe": "herdr.exe",
+              "argv": null
+            },
+            {
+              "pid": 8128,
+              "exe": "pwsh.exe",
+              "argv": null
+            },
+            {
+              "pid": 5820,
+              "exe": "openguard.exe",
+              "argv": null
+            },
+            {
+              "pid": 2940,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 6076,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 7792,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 1256,
+              "exe": "Runner.Worker.exe",
+              "argv": null
+            },
+            {
+              "pid": 2856,
+              "exe": "Runner.Listener.exe",
+              "argv": null
+            }
+          ]
+        },
+        {
+          "time": "2026-12-19T05:10:50.722021Z",
+          "tool": "curl",
+          "argv": [
+            "-sfL",
+            "--retry",
+            "3",
+            "--connect-timeout",
+            "10",
+            "--max-time",
+            "20",
+            "https://herdr.dev/latest.json"
+          ],
+          "phase": "startup",
+          "trigger": "automatic",
+          "origin": "self",
+          "parent": "herdr.exe",
+          "destination": "https://herdr.dev/latest.json",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 5376,
+              "exe": "herdr.exe",
+              "argv": null
+            },
+            {
+              "pid": 8128,
+              "exe": "pwsh.exe",
+              "argv": null
+            },
+            {
+              "pid": 5820,
+              "exe": "openguard.exe",
+              "argv": null
+            },
+            {
+              "pid": 2940,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 6076,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 7792,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 1256,
+              "exe": "Runner.Worker.exe",
+              "argv": null
+            },
+            {
+              "pid": 2856,
+              "exe": "Runner.Listener.exe",
+              "argv": null
+            }
+          ]
+        },
+        {
+          "time": "2026-12-19T05:11:42.195492Z",
+          "tool": "curl",
+          "argv": [
+            "-s",
+            "https://workload-probe.openguard.invalid/"
+          ],
+          "phase": "workload",
+          "trigger": "workload",
+          "origin": "workload",
+          "parent": "pwsh.exe",
+          "destination": "https://workload-probe.openguard.invalid/",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 4624,
+              "exe": "pwsh.exe",
+              "argv": null
+            },
+            {
+              "pid": 5376,
+              "exe": "herdr.exe",
+              "argv": null
+            },
+            {
+              "pid": 8128,
+              "exe": "pwsh.exe",
+              "argv": null
+            },
+            {
+              "pid": 5820,
+              "exe": "openguard.exe",
+              "argv": null
+            },
+            {
+              "pid": 2940,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 6076,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 7792,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 1256,
+              "exe": "Runner.Worker.exe",
+              "argv": null
+            }
+          ]
+        },
+        {
+          "time": "2026-12-19T05:11:42.287038Z",
+          "tool": "curl",
+          "argv": [
+            "-sfL",
+            "--retry",
+            "3",
+            "--connect-timeout",
+            "10",
+            "--max-time",
+            "20",
+            "https://herdr.dev/latest.json"
+          ],
+          "phase": "cmd-update",
+          "trigger": "user",
+          "origin": "self",
+          "parent": "herdr.exe",
+          "destination": "https://herdr.dev/latest.json",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 6200,
+              "exe": "herdr.exe",
+              "argv": null
+            },
+            {
+              "pid": 1920,
+              "exe": "og-observe.exe",
+              "argv": null
+            },
+            {
+              "pid": 8128,
+              "exe": "pwsh.exe",
+              "argv": null
+            },
+            {
+              "pid": 5820,
+              "exe": "openguard.exe",
+              "argv": null
+            },
+            {
+              "pid": 2940,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 6076,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 7792,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 1256,
+              "exe": "Runner.Worker.exe",
+              "argv": null
+            }
+          ]
+        },
+        {
+          "time": "2026-12-19T05:11:42.369412Z",
+          "tool": "curl",
+          "argv": [
+            "-sfL",
+            "--retry",
+            "2",
+            "--connect-timeout",
+            "5",
+            "--max-time",
+            "15",
+            "--max-filesize",
+            "262144",
+            "https://herdr.dev/agent-detection/index.toml"
+          ],
+          "phase": "cmd-manifests",
+          "trigger": "user",
+          "origin": "self",
+          "parent": "herdr.exe",
+          "destination": "https://herdr.dev/agent-detection/index.toml",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 5648,
+              "exe": "herdr.exe",
+              "argv": null
+            },
+            {
+              "pid": 2784,
+              "exe": "og-observe.exe",
+              "argv": null
+            },
+            {
+              "pid": 8128,
+              "exe": "pwsh.exe",
+              "argv": null
+            },
+            {
+              "pid": 5820,
+              "exe": "openguard.exe",
+              "argv": null
+            },
+            {
+              "pid": 2940,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 6076,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 7792,
+              "exe": "bash.exe",
+              "argv": null
+            },
+            {
+              "pid": 1256,
+              "exe": "Runner.Worker.exe",
+              "argv": null
+            }
+          ]
+        },
+        {
+          "time": "2026-12-19T05:11:42.674476Z",
+          "tool": "git",
+          "subcommand": "fetch",
+          "argv": [
+            "fetch",
+            "--depth",
+            "1",
+            "origin",
+            "HEAD"
+          ],
+          "phase": "cmd-plugin",
+          "trigger": "user",
+          "origin": "self",
+          "parent": "herdr.exe",
+          "destination": "git fetch (remote configured in repository)",
+          "outcome": "refused_by_shim",
+          "ancestry": [
+            {
+              "pid": 1168,
+              "exe": "herdr.exe",
+              "argv": null
+            },
+            {
+              "pid": 5800,
+              "exe": "og-observe.exe",
+              "argv": null
+            }
+          ]
+        }
+      ],
+      "ip_socket_syscalls": [
+        {
+          "log": "windows-events.jsonl",
+          "pid": 6948,
+          "exe": "\\device\\harddiskvolume4\\program files\\powershell\\7\\pwsh.exe",
+          "time": "2026-12-19T05:11:42.314839Z",
+          "call": "connect",
+          "family": "AF_INET",
+          "address": "23.202.154.36:80",
+          "result": "blocked"
+        },
+        {
+          "log": "windows-events.jsonl",
+          "pid": 5852,
+          "exe": "\\device\\harddiskvolume4\\program files\\powershell\\7\\pwsh.exe",
+          "time": "2026-12-19T05:11:42.291707Z",
+          "call": "connect",
+          "family": "AF_INET",
+          "address": "23.202.154.36:80",
+          "result": "blocked"
+        },
+        {
+          "log": "windows-events.jsonl",
+          "pid": 4624,
+          "exe": "\\device\\harddiskvolume4\\program files\\powershell\\7\\pwsh.exe",
+          "time": "2026-12-19T05:11:41.572410Z",
+          "call": "connect",
+          "family": "AF_INET",
+          "address": "23.202.154.36:80",
+          "result": "blocked"
+        }
+      ],
+      "unix_listeners": [
+        {
+          "log": "snapshots/idle.json",
+          "pid": 0,
+          "exe": "",
+          "time": "",
+          "call": "listen",
+          "family": "pipe",
+          "address": "\\\\.\\pipe\\D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-home\\config\\herdr\\herdr.sock",
+          "result": ""
+        },
+        {
+          "log": "snapshots/idle.json",
+          "pid": 0,
+          "exe": "",
+          "time": "",
+          "call": "listen",
+          "family": "pipe",
+          "address": "\\\\.\\pipe\\D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-home\\config\\herdr\\herdr-client.sock",
+          "result": ""
+        }
+      ],
+      "ip_listeners": null,
+      "spawned_executables": {
+        "C:\\Program Files\\Git\\ucrt64\\bin\\git.exe": 2,
+        "C:\\Program Files\\PowerShell\\7\\pwsh.exe": 3,
+        "C:\\Windows\\System32\\conhost.exe": 8,
+        "\\Device\\HarddiskVolume6\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\conpty\\x64\\OpenConsole.exe": 3,
+        "\\Device\\HarddiskVolume6\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\curl.exe": 4,
+        "\\Device\\HarddiskVolume6\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\git.exe": 3,
+        "\\Device\\HarddiskVolume6\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe": 19,
+        "\\Device\\HarddiskVolume6\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-shims\\curl.exe": 1
+      },
+      "functional": [
+        {
+          "check": "server_starts",
+          "result": "pass",
+          "detail": "headless server reachable over its local named pipe"
+        },
+        {
+          "check": "status_json",
+          "result": "pass",
+          "detail": "herdr status server --json"
+        },
+        {
+          "check": "workspace_create",
+          "result": "pass",
+          "detail": "workspace created"
+        },
+        {
+          "check": "workspace_list",
+          "result": "pass",
+          "detail": "label visible in list"
+        },
+        {
+          "check": "pane_command_output",
+          "result": "pass",
+          "detail": "shell in pane ran a command and its output was read back"
+        },
+        {
+          "check": "pane_split",
+          "result": "pass",
+          "detail": "pane split"
+        },
+        {
+          "check": "tab_create",
+          "result": "pass",
+          "detail": "tab created"
+        },
+        {
+          "check": "config_check",
+          "result": "pass",
+          "detail": "config check"
+        }
+      ],
+      "steps": [
+        {
+          "step": "status",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:11:41.228906Z",
+          "end": "2026-12-19T05:11:41.239423Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "status",
+            "server",
+            "--json"
+          ]
+        },
+        {
+          "step": "ws_create",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:11:41.252953Z",
+          "end": "2026-12-19T05:11:41.277137Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "workspace",
+            "create",
+            "--cwd",
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-home\\work",
+            "--label",
+            "og-functional"
+          ]
+        },
+        {
+          "step": "ws_list",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:11:41.290782Z",
+          "end": "2026-12-19T05:11:41.302345Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "workspace",
+            "list"
+          ]
+        },
+        {
+          "step": "pane_list",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:11:41.321267Z",
+          "end": "2026-12-19T05:11:41.334642Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "pane",
+            "list"
+          ]
+        },
+        {
+          "step": "pane_run",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:11:41.358795Z",
+          "end": "2026-12-19T05:11:41.371135Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "pane",
+            "run",
+            "w1:p1",
+            "Write-Output ('OG_FUNCTIONAL_' + (6*7))"
+          ]
+        },
+        {
+          "step": "pane_wait",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:11:41.378722Z",
+          "end": "2026-12-19T05:11:41.897116Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "pane",
+            "wait-output",
+            "w1:p1",
+            "--match",
+            "OG_FUNCTIONAL_42",
+            "--timeout",
+            "60000"
+          ]
+        },
+        {
+          "step": "pane_read",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:11:41.909231Z",
+          "end": "2026-12-19T05:11:41.920258Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "pane",
+            "read",
+            "w1:p1",
+            "--lines",
+            "20"
+          ]
+        },
+        {
+          "step": "pane_split",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:11:41.926536Z",
+          "end": "2026-12-19T05:11:41.941071Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "pane",
+            "split",
+            "w1:p1",
+            "--direction",
+            "right"
+          ]
+        },
+        {
+          "step": "tab_create",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:11:41.956418Z",
+          "end": "2026-12-19T05:11:41.976502Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "tab",
+            "create",
+            "--label",
+            "og-tab"
+          ]
+        },
+        {
+          "step": "config_check",
+          "phase": "functional",
+          "rc": 0,
+          "start": "2026-12-19T05:11:41.995350Z",
+          "end": "2026-12-19T05:11:42.006840Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "config",
+            "check"
+          ]
+        },
+        {
+          "step": "workload_probe",
+          "phase": "workload",
+          "rc": 0,
+          "start": "2026-12-19T05:11:42.090394Z",
+          "end": "2026-12-19T05:11:42.105187Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "pane",
+            "run",
+            "w1:p1",
+            "Write-Output ('OG_CURL=' + (Get-Command curl.exe).Source) ; \u0026 'D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-shims\\curl.exe' -s https://workload-probe.openguard.invalid/ ; Write-Output ('OG_WORKLOAD_' + 'DONE')"
+          ]
+        },
+        {
+          "step": "workload_wait",
+          "phase": "workload",
+          "rc": 0,
+          "start": "2026-12-19T05:11:42.119064Z",
+          "end": "2026-12-19T05:11:42.238352Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "pane",
+            "wait-output",
+            "w1:p1",
+            "--match",
+            "OG_WORKLOAD_DONE",
+            "--timeout",
+            "90000"
+          ]
+        },
+        {
+          "step": "cmd_update",
+          "phase": "cmd-update",
+          "rc": 1,
+          "start": "2026-12-19T05:11:42.255156Z",
+          "end": "2026-12-19T05:11:42.299074Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "update"
+          ]
+        },
+        {
+          "step": "cmd_manifests",
+          "phase": "cmd-manifests",
+          "rc": 1,
+          "start": "2026-12-19T05:11:42.318690Z",
+          "end": "2026-12-19T05:11:42.383550Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "server",
+            "update-agent-manifests"
+          ]
+        },
+        {
+          "step": "cmd_plugin",
+          "phase": "cmd-plugin",
+          "rc": 1,
+          "start": "2026-12-19T05:11:42.519941Z",
+          "end": "2026-12-19T05:11:42.683578Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "plugin",
+            "install",
+            "--yes",
+            "ogulcancelik/herdr-plugin-examples"
+          ]
+        },
+        {
+          "step": "cmd_version",
+          "phase": "cmd-version",
+          "rc": 0,
+          "start": "2026-12-19T05:11:42.696511Z",
+          "end": "2026-12-19T05:11:42.706336Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "--version"
+          ]
+        },
+        {
+          "step": "server_stop",
+          "phase": "shutdown",
+          "rc": 0,
+          "start": "2026-12-19T05:11:42.863315Z",
+          "end": "2026-12-19T05:11:43.182786Z",
+          "argv": [
+            "D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-bin\\herdr.exe",
+            "server",
+            "stop"
+          ]
+        }
+      ],
+      "dns_queries": [
+        {
+          "time": "2026-12-19T05:11:42.312168Z",
+          "pid": 6948,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        },
+        {
+          "time": "2026-12-19T05:11:42.312148Z",
+          "pid": 6948,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        },
+        {
+          "time": "2026-12-19T05:11:42.288986Z",
+          "pid": 5852,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        },
+        {
+          "time": "2026-12-19T05:11:42.288970Z",
+          "pid": 5852,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        },
+        {
+          "time": "2026-12-19T05:11:41.565509Z",
+          "pid": 4624,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        },
+        {
+          "time": "2026-12-19T05:11:41.565466Z",
+          "pid": 4624,
+          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+          "name": "www.microsoft.com",
+          "self": false
+        }
+      ],
+      "files_changed": [
+        "f 0 D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-home\\config\\herdr\\.plugins.lock\r",
+        "f 124 D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-home\\state\\herdr\\agent-detection\\status.toml\r",
+        "f 1921 D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-home\\config\\herdr\\session-snapshots\\session-000000000000000000001797657103141017200-5376-0.json\r",
+        "f 1921 D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-home\\config\\herdr\\session.json\r",
+        "f 7772 D:\\a\\openguard\\openguard\\work\\runs\\herdr-0.9.5-offline-windows-x86_64\\20261219T045520Z\\stages\\observe\\windows\\original-home\\config\\herdr\\herdr-server.log"
+      ],
+      "resources": {
+        "memory_kb": "14956",
+        "peak_memory_kb": "15032",
+        "threads": "8"
+      },
+      "raw_dir": "stages/observe/windows/original"
+    }
+  },
+  "expectations": [
+    {
+      "id": "original-background-contacts-herdr-dev",
+      "subject": "original",
+      "environment": "windows",
+      "describe": "control: the upstream build contacts herdr.dev on its own at startup",
+      "status": "held",
+      "matching_attempts": 2,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/windows/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:10:50.722021Z",
+          "note": "[startup] curl https://herdr.dev/agent-detection/index.toml"
+        },
+        {
+          "kind": "event",
+          "path": "stages/observe/windows/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:10:50.722021Z",
+          "note": "[startup] curl https://herdr.dev/latest.json"
+        }
+      ]
+    },
+    {
+      "id": "original-update-contacts-herdr-dev",
+      "subject": "original",
+      "environment": "windows",
+      "describe": "control: upstream `herdr update` fetches the release manifest",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/windows/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:11:42.287038Z",
+          "note": "[cmd-update] curl https://herdr.dev/latest.json"
+        }
+      ]
+    },
+    {
+      "id": "original-manifests-contacts-herdr-dev",
+      "subject": "original",
+      "environment": "windows",
+      "describe": "control: upstream manifest update fetches the catalog",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/windows/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:11:42.369412Z",
+          "note": "[cmd-manifests] curl https://herdr.dev/agent-detection/index.toml"
+        }
+      ]
+    },
+    {
+      "id": "original-plugin-uses-git",
+      "subject": "original",
+      "environment": "windows",
+      "describe": "control: upstream plugin install runs a networked git command",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/windows/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:11:42.674476Z",
+          "note": "[cmd-plugin] git git fetch (remote configured in repository)"
+        }
+      ]
+    },
+    {
+      "id": "workload-traffic-observed",
+      "subject": "hardened",
+      "environment": "windows",
+      "describe": "control: traffic from a shell in a pane is seen and attributed to the workload, not to herdr",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/windows/hardened/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:12:40.904160Z",
+          "note": "[workload] curl https://workload-probe.openguard.invalid/"
+        }
+      ]
+    },
+    {
+      "id": "hardened-no-background-egress",
+      "subject": "hardened",
+      "environment": "windows",
+      "describe": "no egress attempt by herdr itself without an explicit network command",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-no-egress",
+      "subject": "hardened",
+      "environment": "windows",
+      "describe": "`herdr update` makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-refuses",
+      "subject": "hardened",
+      "environment": "windows",
+      "describe": "`herdr update` explains that self-update is disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/windows/hardened/steps/cmd_update.out|.err",
+          "note": "self-update is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-manifests-no-egress",
+      "subject": "hardened",
+      "environment": "windows",
+      "describe": "manifest update makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-manifests-refuses",
+      "subject": "hardened",
+      "environment": "windows",
+      "describe": "manifest update explains that downloads are disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/windows/hardened/steps/cmd_manifests.out|.err",
+          "note": "failed to update agent detection manifests: downloading agent-detection manifests is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-plugin-no-egress",
+      "subject": "hardened",
+      "environment": "windows",
+      "describe": "plugin install from GitHub makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-plugin-refuses",
+      "subject": "hardened",
+      "environment": "windows",
+      "describe": "plugin install explains the local alternative",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/windows/hardened/steps/cmd_plugin.out|.err",
+          "note": "installing plugins from GitHub is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project); use `herdr plugin link \u003cpath\u003e` for a local plugin checkout"
+        }
+      ]
+    },
+    {
+      "id": "hardened-version-notice",
+      "subject": "hardened",
+      "environment": "windows",
+      "describe": "`--version` identifies the build as unofficial",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/windows/hardened/steps/cmd_version.out|.err",
+          "note": "herdr 0.9.5\nOpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Subjects are keyed environment/subject. 'egress_attempts' are attempts to start network tools, refused by recording shims in an environment without network. They show intent and destination, not successful connections or transferred data.",
+    "'ip_socket_syscalls' come from strace on Linux and from Windows Filtering Platform audit events (5156/5157) on Windows; outbound traffic is blocked, so attempts fail. DNS lookups on Windows come from the DNS client log.",
+    "Origin 'self' means the program under test started the tool directly; 'workload' means a shell or agent running inside it did."
+  ]
+}

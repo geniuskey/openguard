@@ -14,7 +14,7 @@
 | Verification (static and dynamic, original vs build) | Done for linux/aarch64 |
 | Bundle with licences, notices, patches, source, BUILD.md, SBOM, SHA256SUMS | Done (unsigned) |
 | Test catalog | Done: static site generated locally, not deployed |
-| Traceability across repeated runs | Three local runs from the same pinned inputs built byte-identical binaries (sha256 `038cd8a1…f0ef`). In v0.2 the same file came out of a run on a second, independent machine (GitHub `ubuntu-24.04-arm` runner, Docker Engine on Ubuntu 24.04) after the builder became multi-architecture, so the linux/aarch64 build is reproducible across these two hosts |
+| Traceability across repeated runs | linux/aarch64: byte-identical builds (`038cd8a1…f0ef`) in every run compared, locally and on a GitHub arm64 runner. linux/x86_64 and windows/x86_64 are not yet byte-reproducible (see Platforms); every run still records its inputs and the hash of what it analysed |
 | Publication | **Not done, by design.** Needs human review, licence and trademark confirmation, and explicit approval |
 
 ## Platforms (v0.2)
@@ -31,14 +31,28 @@ so Ubuntu 22.04 and RHEL 8.10 differ mainly in what the program runs
 covers on x86_64. There is no aarch64 VM environment yet: GitHub's arm64
 runners do not offer KVM.
 
-The Linux builds are byte-identical across runs and machines: linux/x86_64
-`6db53ea8…3121` in every CI run, and linux/aarch64 `038cd8a1…f0ef` both
-locally and in CI. The Windows build is not yet byte-identical: two CI runs
-from the same inputs produced different `herdr.exe` files (`3236a93e…`,
-`bd8519e7…`). The likely cause is the MSVC linker's timestamps and debug
-paths; the next thing to try is `/Brepro` plus a path-independent PDB. Until
-a repeat run matches, Windows reports claim traceability only, not a
-reproducible build.
+Reproducibility so far (2026-12-19), compared run by run:
+
+- **linux/aarch64:** `038cd8a1…f0ef` in every run compared, both locally
+  (Docker Desktop) and on GitHub's arm64 runner.
+- **linux/x86_64:** `6db53ea8…3121` in three CI runs. A fourth run from the
+  same inputs produced `6509954d…8a96`.
+  - The file size is the same, and 1,624 bytes differ.
+  - The only differences are the numbers in Zig's anonymous symbol names
+    (`__anon_768259` against `__anon_768261`).
+  - The likely cause is that the Zig compiler numbers these symbols in a
+    different order between runs. That has not been confirmed.
+  - The next things to try are a single-threaded Zig build, or stripping
+    those local symbols.
+- **windows/x86_64:** three CI runs produced three different `herdr.exe`
+  files (`3236a93e…`, `bd8519e7…`, `1d2e054c…`).
+  - The likely causes are MSVC linker timestamps and debug paths, plus the
+    same Zig symbol naming.
+  - The next thing to try is `/Brepro` with a path-independent PDB.
+
+Until repeat runs match, reports for x86_64 and Windows claim traceability
+only: pinned inputs, a recorded build, and the hash of the file actually
+analysed and shipped. They do not claim a byte-for-byte reproducible build.
 
 Windows desktop editions (10/11) are not covered: the CI VM runs Windows
 Server 2022. Interactive TUI use on Windows (the ConPTY path) is exercised

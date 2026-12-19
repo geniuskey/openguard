@@ -1,0 +1,1758 @@
+{
+  "schema": "openguard.catalog-record/v2",
+  "entry_id": "herdr-0.9.5-offline-linux-x86_64",
+  "run_id": "20261219T045700Z",
+  "program": "Herdr",
+  "program_id": "herdr",
+  "summary": "",
+  "upstream": {
+    "repo": "https://github.com/herdrdev/herdr",
+    "tag": "v0.9.5",
+    "tag_signature": "none",
+    "commit": "2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01",
+    "version": "0.9.5",
+    "license": "Apache-2.0",
+    "source_digest": "99fd354f0a1322a588531c0276e780bbc93d71e48d9a0c04cf209f16b8ad9fde",
+    "release_assets": [
+      {
+        "name": "herdr-linux-x86_64",
+        "path": "inputs/release/herdr-linux-x86_64",
+        "sha256": "14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d",
+        "size": 30285672,
+        "role": "upstream_release"
+      }
+    ]
+  },
+  "platform": "linux/x86_64",
+  "environments": [
+    {
+      "id": "ubuntu-22.04",
+      "kind": "container",
+      "description": "Ubuntu 22.04 LTS user space in a container",
+      "primary": true,
+      "subjects": [
+        "original",
+        "hardened"
+      ],
+      "status": "observed",
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "Ubuntu 22.04 LTS user space in a container",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "limits": [
+        "A container shares the host's kernel: this covers Ubuntu 22.04's user space, not its 5.15 kernel."
+      ]
+    },
+    {
+      "id": "rhel-8.10",
+      "kind": "container",
+      "description": "Red Hat Enterprise Linux 8.10 user space (Red Hat Universal Base Image 8.10) in a container",
+      "primary": false,
+      "subjects": [
+        "hardened"
+      ],
+      "status": "observed",
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "Red Hat Enterprise Linux 8.10 user space (Red Hat Universal Base Image 8.10) in a container",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "limits": [
+        "A container shares the host's kernel: this covers RHEL 8.10's user space, not its 4.18 kernel (see the rocky-8.10-vm environment)."
+      ]
+    },
+    {
+      "id": "debian-12",
+      "kind": "container",
+      "description": "Debian 12 (bookworm) user space in a container",
+      "primary": false,
+      "subjects": [
+        "hardened"
+      ],
+      "status": "observed",
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "Debian 12 (bookworm) user space in a container",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "limits": [
+        "A container shares the host's kernel: this covers the distribution's user space (libraries, git, shell), not its kernel."
+      ]
+    },
+    {
+      "id": "rocky-8.10-vm",
+      "kind": "vm",
+      "description": "Rocky Linux 8.10 virtual machine (kernel 4.18, the RHEL 8.10 kernel line), no network",
+      "primary": false,
+      "subjects": [
+        "hardened"
+      ],
+      "status": "observed",
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "Rocky Linux 8.10 virtual machine (kernel 4.18, the RHEL 8.10 kernel line), no network",
+        "idle": "45s with no input after startup",
+        "image": "rocky-8.10-vm.qcow2 (from https://dl.rockylinux.org/pub/rocky/8.10/images/x86_64/Rocky-8-GenericCloud-Base-8.10-20240528.0.x86_64.qcow2 sha256 e56066c58606191e96184de9a9183a3af33c59bcbd8740d8b10ca054a7a89c14, prepared 2026-12-19T02:44:53Z)",
+        "kernel": "4.18.0-553.el8_10.x86_64 (guest kernel)",
+        "limits": "2 GiB memory, 2 vCPUs (KVM)",
+        "network": "none: the VM has no network device (QEMU -nic none)",
+        "test_data": "fresh guest user with an empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f inside the guest (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "unprivileged guest user; the guest is a copy-on-write overlay discarded after the run"
+      },
+      "limits": [
+        "Rocky Linux is rebuilt from RHEL sources; it is not Red Hat's own build.",
+        "Runs only on a Linux x86_64 host with KVM (the GitHub ubuntu runner); elsewhere it is reported as not run."
+      ]
+    }
+  ],
+  "profile": {
+    "id": "offline",
+    "title": "Offline",
+    "description": "Herdr makes no network request of its own. Background version and agent-manifest checks are off, and the commands that would download from herdr.dev, GitHub or Homebrew refuse with an explanation. Terminal management, the local IPC sockets and SSH remote attach to a host the user names are kept. Programs that users run inside panes (shells, coding agents) are not restricted by this build.",
+    "network_policy": {
+      "external": [],
+      "internal": [],
+      "local": [
+        "unix-domain sockets herdr.sock and herdr-client.sock in the herdr config directory (Linux), named pipes on Windows (client/server and API)"
+      ],
+      "user_initiated": [
+        "ssh to the host given with --remote (remote attach); no binary download",
+        "git, run by herdr for local repository status and worktrees (local operations)",
+        "browser opened via xdg-open/open for a link the user clicks"
+      ]
+    },
+    "feature_changes": [
+      "No 'update available' notices or release notes from herdr.dev.",
+      "`herdr update` and `herdr update channel set` refuse; replace the binary with a newer reviewed build instead.",
+      "Agent detection uses the manifests compiled into the binary; `herdr server update-agent-manifests` refuses.",
+      "`herdr plugin install` / `plugin update` from GitHub refuse; `herdr plugin link \u003cpath\u003e` for a local checkout works.",
+      "Remote attach no longer downloads a herdr binary for the remote host; install it there yourself or set HERDR_REMOTE_BINARY.",
+      "`herdr --version` prints an extra line identifying this unofficial build."
+    ],
+    "constraints": [
+      "Previously cached remote agent-detection manifests in the herdr state directory (from an upstream install) are still read; delete ~/.local/state/herdr/agent-detection to rely only on built-in manifests.",
+      "Shells and coding agents started inside herdr keep whatever network access the system gives them; restrict them with OS or network policy.",
+      "Without self-update, security fixes arrive only as new reviewed builds: watch the catalog entry.",
+      "Each platform is a separate build with its own report; a platform is covered only where its report says so."
+    ]
+  },
+  "distribution_name": "openguard-herdr",
+  "analysed_at": "2026-12-19T05:14:57Z",
+  "engine": "openguard 0.1.0-dev",
+  "status": "review_pending",
+  "gate": {
+    "status": "hold",
+    "reasons": [
+      "finding RUSTSEC-2026-0649 in supply_chain.known_vulnerabilities (source) has no severity rating and needs human triage",
+      "finding RUSTSEC-2026-0650 in supply_chain.known_vulnerabilities (source) has no severity rating and needs human triage",
+      "finding RUSTSEC-2026-0659 in supply_chain.known_vulnerabilities (source) has no severity rating and needs human triage",
+      "policy OG-OFF-04 is not_verified",
+      "licence and trademark review for redistribution has not been recorded in the recipe",
+      "human review of this report, the patches and the residual risks has not been recorded (required before any publication)"
+    ]
+  },
+  "policies": [
+    {
+      "id": "OG-OFF-00",
+      "title": "Identify the build as unofficial",
+      "policy": "distribution-identity",
+      "status": "applied",
+      "reason": "A modified build must not be mistaken for an official Herdr release (Apache-2.0 §4(b), trademark caution).",
+      "patches": [
+        "patches/offline/0001-og-off-00-build-notice.patch"
+      ],
+      "static_verification": "verified",
+      "dynamic_verification": "verified",
+      "dynamic_note": "hardened-version-notice: held"
+    },
+    {
+      "id": "OG-OFF-01",
+      "title": "Background version check and agent-manifest refresh disabled",
+      "policy": "auto-update-and-remote-configuration",
+      "status": "applied",
+      "reason": "At start and every 30 minutes the server fetches https://herdr.dev/latest.json (or the Homebrew formula API) and https://herdr.dev/agent-detection/index.toml plus per-agent manifests without user action. Observed dynamically in the upstream build. The manifests change how agents are detected at run time (remote configuration).",
+      "patches": [
+        "patches/offline/0002-og-off-01-background-checks.patch"
+      ],
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/app/mod.rs",
+          "line": 85,
+          "note": "AppPolicy::PRODUCTION background_updates: true"
+        },
+        {
+          "kind": "file",
+          "path": "src/app/mod.rs",
+          "line": 101,
+          "note": "AppPolicy::HANDOFF_REPLACEMENT background_updates: true"
+        },
+        {
+          "kind": "file",
+          "path": "src/app/mod.rs",
+          "line": 42,
+          "note": "AUTO_UPDATE_CHECK_INTERVAL = 30 min"
+        },
+        {
+          "kind": "file",
+          "path": "src/app/mod.rs",
+          "line": 591,
+          "note": "version check thread spawned at startup"
+        },
+        {
+          "kind": "file",
+          "path": "src/app/mod.rs",
+          "line": 599,
+          "note": "manifest check thread spawned at startup"
+        },
+        {
+          "kind": "file",
+          "path": "src/config/model.rs",
+          "line": 43,
+          "note": "update.version_check defaults to true"
+        },
+        {
+          "kind": "file",
+          "path": "src/config/model.rs",
+          "line": 44,
+          "note": "update.manifest_check defaults to true"
+        },
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 25,
+          "note": "STABLE_UPDATE_MANIFEST_URL"
+        },
+        {
+          "kind": "file",
+          "path": "src/detect/manifest_update.rs",
+          "line": 16,
+          "note": "DEFAULT_CATALOG_URL"
+        }
+      ],
+      "static_verification": "not_applicable",
+      "dynamic_verification": "verified",
+      "dynamic_note": "original-background-contacts-herdr-dev: held; hardened-no-background-egress: held",
+      "feature_impact": "No update notices or release notes; agent-detection rules are those built into this binary.",
+      "alternative": "Upstream users can already set [update] version_check = false and manifest_check = false; this build enforces it regardless of config."
+    },
+    {
+      "id": "OG-OFF-02",
+      "title": "Self-update refused",
+      "policy": "auto-update-and-remote-configuration",
+      "status": "applied",
+      "reason": "`herdr update` (and `herdr update channel set`) downloads an upstream binary and replaces the running one; on Windows it runs a bundled PowerShell installer with -ExecutionPolicy Bypass. That would silently swap this reviewed build for an unreviewed one.",
+      "patches": [
+        "patches/offline/0003-og-off-02-self-update.patch"
+      ],
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 2109,
+          "note": "self_update"
+        },
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 645,
+          "note": "curl download of the release asset"
+        },
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 756,
+          "note": "Windows: powershell -ExecutionPolicy Bypass installer"
+        },
+        {
+          "kind": "file",
+          "path": "src/cli.rs",
+          "line": 219,
+          "note": "channel set calls self_update"
+        },
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 336,
+          "note": "fetch_json_manifest (shared by update checks)"
+        },
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 579,
+          "note": "check_homebrew_latest"
+        }
+      ],
+      "static_verification": "verified",
+      "dynamic_verification": "verified",
+      "dynamic_note": "original-update-contacts-herdr-dev: held; hardened-update-no-egress: held; hardened-update-refuses: held",
+      "feature_impact": "The binary cannot update itself.",
+      "alternative": "Replace the file with a newer reviewed build (see SHA256SUMS of that build)."
+    },
+    {
+      "id": "OG-OFF-03",
+      "title": "Agent-detection manifest downloads refused",
+      "policy": "auto-update-and-remote-configuration",
+      "status": "applied",
+      "reason": "The manual command `herdr server update-agent-manifests` reaches the same download path as the background refresh.",
+      "patches": [
+        "patches/offline/0004-og-off-03-agent-manifests.patch"
+      ],
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/detect/manifest_update.rs",
+          "line": 235,
+          "note": "check_and_update"
+        },
+        {
+          "kind": "file",
+          "path": "src/detect/manifest_update.rs",
+          "line": 509,
+          "note": "fetch_text via curl, overridable by HERDR_AGENT_DETECTION_MANIFEST_CATALOG_URL"
+        },
+        {
+          "kind": "file",
+          "path": "src/cli/server.rs",
+          "line": 108,
+          "note": "manual command"
+        }
+      ],
+      "static_verification": "verified",
+      "dynamic_verification": "verified",
+      "dynamic_note": "original-manifests-contacts-herdr-dev: held; hardened-manifests-no-egress: held; hardened-manifests-refuses: held",
+      "feature_impact": "New agents or changed agent UIs released after 0.9.5 may be detected less accurately.",
+      "alternative": "A newer reviewed build ships newer built-in manifests."
+    },
+    {
+      "id": "OG-OFF-04",
+      "title": "Remote attach does not download release binaries",
+      "policy": "runtime-code-download",
+      "status": "not_verified",
+      "reason": "When the remote host lacks a matching herdr and differs in platform, remote attach downloads a release binary listed in herdr.dev/latest.json (SHA-256 check is optional in the code) and installs it on that host over SSH.",
+      "patches": [
+        "patches/offline/0005-og-off-04-remote-asset-download.patch"
+      ],
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/remote/attach.rs",
+          "line": 1459,
+          "note": "Windows remote install downloads when no override package"
+        },
+        {
+          "kind": "file",
+          "path": "src/remote/attach.rs",
+          "line": 2446,
+          "note": "download_release_asset"
+        },
+        {
+          "kind": "file",
+          "path": "src/remote/attach.rs",
+          "line": 2517,
+          "note": "remote_release_asset fetches the manifest"
+        }
+      ],
+      "static_verification": "verified",
+      "dynamic_verification": "not_verified",
+      "dynamic_note": "no dynamic scenario covers this item",
+      "feature_impact": "Remote hosts need herdr installed in advance (or HERDR_REMOTE_BINARY pointing at a local file). Same-platform remotes are still seeded from the local binary as upstream does.",
+      "alternative": "Copy this reviewed build to the remote host."
+    },
+    {
+      "id": "OG-OFF-05",
+      "title": "Plugin install/update from GitHub refused",
+      "policy": "runtime-code-download",
+      "status": "applied",
+      "reason": "`herdr plugin install owner/repo` clones a GitHub repository and the plugin then runs code inside herdr. Downloading code at run time is outside the Offline profile.",
+      "patches": [
+        "patches/offline/0006-og-off-05-github-plugin-install.patch"
+      ],
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/cli/plugin.rs",
+          "line": 197,
+          "note": "plugin_install"
+        },
+        {
+          "kind": "file",
+          "path": "src/cli/plugin.rs",
+          "line": 224,
+          "note": "plugin_update"
+        },
+        {
+          "kind": "file",
+          "path": "src/cli/plugin.rs",
+          "line": 1095,
+          "note": "run_git: fetch from github.com"
+        }
+      ],
+      "static_verification": "verified",
+      "dynamic_verification": "verified",
+      "dynamic_note": "original-plugin-uses-git: held; hardened-plugin-no-egress: held; hardened-plugin-refuses: held",
+      "feature_impact": "No installing or updating plugins from GitHub by name.",
+      "alternative": "Review a plugin checkout yourself and use `herdr plugin link \u003cpath\u003e`."
+    },
+    {
+      "id": "OG-OFF-N1",
+      "title": "Telemetry and crash reporting",
+      "policy": "telemetry",
+      "status": "not_applied",
+      "reason": "Nothing to remove: no telemetry or crash-reporting code was found in herdr, no SDK symbols are linked, and the binary contains no HTTP/TLS client. The vendored Ghostty tree includes Sentry/Breakpad packages, but they are lazy Zig dependencies the lib-vt build never requests: the build succeeds with the network disabled and without them fetched.",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "vendor/libghostty-vt/build.zig.zon",
+          "note": "sentry and breakpad declared lazy in pkg/*/build.zig.zon"
+        }
+      ],
+      "static_verification": "not_applicable",
+      "dynamic_verification": "not_applicable"
+    },
+    {
+      "id": "OG-OFF-N2",
+      "title": "SSH remote attach",
+      "policy": "remote-access",
+      "status": "not_applied",
+      "reason": "Core feature, started only by the user with an explicit host (`--remote`). It connects only to that host, which may be on an internal network.",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/remote/attach.rs",
+          "line": 758,
+          "note": "ssh to the user-supplied target"
+        }
+      ],
+      "static_verification": "not_applicable",
+      "dynamic_verification": "not_applicable"
+    },
+    {
+      "id": "OG-OFF-N3",
+      "title": "Local IPC sockets",
+      "policy": "local-ipc",
+      "status": "not_applied",
+      "reason": "The client/server split and the CLI API depend on two local endpoints in the user's config directory (unix-domain sockets on Linux, named pipes on Windows); no TCP/UDP listener exists (observed).",
+      "static_verification": "not_applicable",
+      "dynamic_verification": "not_applicable"
+    },
+    {
+      "id": "OG-OFF-N4",
+      "title": "Agent integrations write into other tools' config files",
+      "policy": "file-system-access",
+      "status": "not_applied",
+      "reason": "`herdr integration install` edits hook configuration of Claude Code, Codex and others. It runs only when the user asks and writes local files; documented, not changed.",
+      "static_verification": "not_applicable",
+      "dynamic_verification": "not_applicable"
+    }
+  ],
+  "comparison": [
+    {
+      "aspect": "File",
+      "original": "upstream release, 30285672 bytes, sha256 14d9e8bc8b4a9e01…",
+      "hardened": "OpenGuard build, 29959592 bytes, sha256 6509954d159a44d7…",
+      "changed": true
+    },
+    {
+      "aspect": "Own egress attempts — startup",
+      "original": "curl https://herdr.dev/agent-detection/index.toml ×1; curl https://herdr.dev/latest.json ×1",
+      "hardened": "none",
+      "changed": true
+    },
+    {
+      "aspect": "Own egress attempts — idle",
+      "original": "none",
+      "hardened": "none",
+      "changed": false
+    },
+    {
+      "aspect": "Own egress attempts — functional",
+      "original": "none",
+      "hardened": "none",
+      "changed": false
+    },
+    {
+      "aspect": "Own egress attempts — workload",
+      "original": "none",
+      "hardened": "none",
+      "changed": false
+    },
+    {
+      "aspect": "Own egress attempts — cmd-update",
+      "original": "curl https://herdr.dev/latest.json ×1",
+      "hardened": "none",
+      "changed": true
+    },
+    {
+      "aspect": "Own egress attempts — cmd-manifests",
+      "original": "curl https://herdr.dev/agent-detection/index.toml ×1",
+      "hardened": "none",
+      "changed": true
+    },
+    {
+      "aspect": "Own egress attempts — cmd-plugin",
+      "original": "git git fetch (remote configured in repository) ×1",
+      "hardened": "none",
+      "changed": true
+    },
+    {
+      "aspect": "Own egress attempts — cmd-version",
+      "original": "none",
+      "hardened": "none",
+      "changed": false
+    },
+    {
+      "aspect": "Own egress attempts — shutdown",
+      "original": "none",
+      "hardened": "none",
+      "changed": false
+    },
+    {
+      "aspect": "Workload (pane) egress attempts",
+      "original": "curl https://workload-probe.openguard.invalid/ ×1",
+      "hardened": "curl https://workload-probe.openguard.invalid/ ×1",
+      "changed": false
+    },
+    {
+      "aspect": "Direct IP sockets opened by the program",
+      "original": "0",
+      "hardened": "0",
+      "changed": false
+    },
+    {
+      "aspect": "IP listeners",
+      "original": "0",
+      "hardened": "0",
+      "changed": false
+    },
+    {
+      "aspect": "Local IPC endpoints (unix sockets / named pipes)",
+      "original": "2",
+      "hardened": "2",
+      "changed": false
+    },
+    {
+      "aspect": "DNS lookups by the program",
+      "original": "0",
+      "hardened": "0",
+      "changed": false
+    },
+    {
+      "aspect": "Functional checks",
+      "original": "8 passed, 0 failed",
+      "hardened": "8 passed, 0 failed",
+      "changed": false
+    },
+    {
+      "aspect": "Server peak memory after idle (kB)",
+      "original": "15980",
+      "hardened": "15780",
+      "changed": true
+    },
+    {
+      "aspect": "Files written in fresh HOME",
+      "original": "6",
+      "hardened": "5",
+      "changed": true
+    },
+    {
+      "aspect": "Command cmd_update (exit code, first line)",
+      "original": "exit 1: checking stable channel for updates...",
+      "hardened": "exit 1: self-update is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr proje…",
+      "changed": true
+    },
+    {
+      "aspect": "Command cmd_manifests (exit code, first line)",
+      "original": "exit 1: openguard-observer: curl blocked (network disabled in analysis sandbox)",
+      "hardened": "exit 1: failed to update agent detection manifests: downloading agent-detection manifests is disabled in this OpenGuar…",
+      "changed": true
+    },
+    {
+      "aspect": "Command cmd_plugin (exit code, first line)",
+      "original": "exit 1: git failed with status exit status: 128: openguard-observer: git fetch blocked (network disabled in analysis s…",
+      "hardened": "exit 1: installing plugins from GitHub is disabled in this OpenGuard Offline build of herdr (unofficial; not published…",
+      "changed": true
+    },
+    {
+      "aspect": "Command cmd_version (exit code, first line)",
+      "original": "exit 0: herdr 0.9.5",
+      "hardened": "exit 0: herdr 0.9.5",
+      "changed": false
+    },
+    {
+      "aspect": "URL hosts embedded in binary",
+      "original": "dbus.freedesktop.org, formulae.brew.sh, github.com, herdr.dev, json-schema.org, sw.kovidgoyal.net, www.freedesktop.org",
+      "hardened": "dbus.freedesktop.org, github.com, herdr.dev, json-schema.org, sw.kovidgoyal.net, www.freedesktop.org",
+      "changed": true
+    },
+    {
+      "aspect": "Telemetry SDK symbols",
+      "original": "0",
+      "hardened": "0",
+      "changed": false
+    }
+  ],
+  "expectations": [
+    {
+      "id": "original-background-contacts-herdr-dev",
+      "subject": "original",
+      "environment": "ubuntu-22.04",
+      "describe": "control: the upstream build contacts herdr.dev on its own at startup",
+      "status": "held",
+      "matching_attempts": 2,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:09:34.641686Z",
+          "note": "[startup] curl https://herdr.dev/agent-detection/index.toml"
+        },
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:09:34.642536Z",
+          "note": "[startup] curl https://herdr.dev/latest.json"
+        }
+      ]
+    },
+    {
+      "id": "original-update-contacts-herdr-dev",
+      "subject": "original",
+      "environment": "ubuntu-22.04",
+      "describe": "control: upstream `herdr update` fetches the release manifest",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:10:24.728290Z",
+          "note": "[cmd-update] curl https://herdr.dev/latest.json"
+        }
+      ]
+    },
+    {
+      "id": "original-manifests-contacts-herdr-dev",
+      "subject": "original",
+      "environment": "ubuntu-22.04",
+      "describe": "control: upstream manifest update fetches the catalog",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:10:24.754377Z",
+          "note": "[cmd-manifests] curl https://herdr.dev/agent-detection/index.toml"
+        }
+      ]
+    },
+    {
+      "id": "original-plugin-uses-git",
+      "subject": "original",
+      "environment": "ubuntu-22.04",
+      "describe": "control: upstream plugin install runs a networked git command",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:10:24.848539Z",
+          "note": "[cmd-plugin] git git fetch (remote configured in repository)"
+        }
+      ]
+    },
+    {
+      "id": "workload-traffic-observed",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "control: traffic from a shell in a pane is seen and attributed to the workload, not to herdr",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/hardened/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:11:15.738126Z",
+          "note": "[workload] curl https://workload-probe.openguard.invalid/"
+        }
+      ]
+    },
+    {
+      "id": "workload-traffic-observed",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "control: traffic from a shell in a pane is seen and attributed to the workload, not to herdr",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/rhel-8.10/hardened/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:12:15.680457Z",
+          "note": "[workload] curl https://workload-probe.openguard.invalid/"
+        }
+      ]
+    },
+    {
+      "id": "workload-traffic-observed",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "control: traffic from a shell in a pane is seen and attributed to the workload, not to herdr",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/debian-12/hardened/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:13:13.984140Z",
+          "note": "[workload] curl https://workload-probe.openguard.invalid/"
+        }
+      ]
+    },
+    {
+      "id": "workload-traffic-observed",
+      "subject": "hardened",
+      "environment": "rocky-8.10-vm",
+      "describe": "control: traffic from a shell in a pane is seen and attributed to the workload, not to herdr",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/rocky-8.10-vm/hardened/egress-attempts.jsonl",
+          "ref": "2026-12-19T05:14:19.269326Z",
+          "note": "[workload] curl https://workload-probe.openguard.invalid/"
+        }
+      ]
+    },
+    {
+      "id": "hardened-no-background-egress",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "no egress attempt by herdr itself without an explicit network command",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-no-background-egress",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "no egress attempt by herdr itself without an explicit network command",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-no-background-egress",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "no egress attempt by herdr itself without an explicit network command",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-no-background-egress",
+      "subject": "hardened",
+      "environment": "rocky-8.10-vm",
+      "describe": "no egress attempt by herdr itself without an explicit network command",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-no-egress",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "`herdr update` makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-no-egress",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "`herdr update` makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-no-egress",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "`herdr update` makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-no-egress",
+      "subject": "hardened",
+      "environment": "rocky-8.10-vm",
+      "describe": "`herdr update` makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-refuses",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "`herdr update` explains that self-update is disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/ubuntu-22.04/hardened/steps/cmd_update.out|.err",
+          "note": "self-update is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-update-refuses",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "`herdr update` explains that self-update is disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rhel-8.10/hardened/steps/cmd_update.out|.err",
+          "note": "self-update is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-update-refuses",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "`herdr update` explains that self-update is disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/debian-12/hardened/steps/cmd_update.out|.err",
+          "note": "self-update is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-update-refuses",
+      "subject": "hardened",
+      "environment": "rocky-8.10-vm",
+      "describe": "`herdr update` explains that self-update is disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rocky-8.10-vm/hardened/steps/cmd_update.out|.err",
+          "note": "self-update is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-manifests-no-egress",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "manifest update makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-manifests-no-egress",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "manifest update makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-manifests-no-egress",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "manifest update makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-manifests-no-egress",
+      "subject": "hardened",
+      "environment": "rocky-8.10-vm",
+      "describe": "manifest update makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-manifests-refuses",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "manifest update explains that downloads are disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/ubuntu-22.04/hardened/steps/cmd_manifests.out|.err",
+          "note": "failed to update agent detection manifests: downloading agent-detection manifests is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-manifests-refuses",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "manifest update explains that downloads are disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rhel-8.10/hardened/steps/cmd_manifests.out|.err",
+          "note": "failed to update agent detection manifests: downloading agent-detection manifests is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-manifests-refuses",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "manifest update explains that downloads are disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/debian-12/hardened/steps/cmd_manifests.out|.err",
+          "note": "failed to update agent detection manifests: downloading agent-detection manifests is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-manifests-refuses",
+      "subject": "hardened",
+      "environment": "rocky-8.10-vm",
+      "describe": "manifest update explains that downloads are disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rocky-8.10-vm/hardened/steps/cmd_manifests.out|.err",
+          "note": "failed to update agent detection manifests: downloading agent-detection manifests is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-plugin-no-egress",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "plugin install from GitHub makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-plugin-no-egress",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "plugin install from GitHub makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-plugin-no-egress",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "plugin install from GitHub makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-plugin-no-egress",
+      "subject": "hardened",
+      "environment": "rocky-8.10-vm",
+      "describe": "plugin install from GitHub makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-plugin-refuses",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "plugin install explains the local alternative",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/ubuntu-22.04/hardened/steps/cmd_plugin.out|.err",
+          "note": "installing plugins from GitHub is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project); use `herdr plugin link \u003cpath\u003e` for a local plugin checkout"
+        }
+      ]
+    },
+    {
+      "id": "hardened-plugin-refuses",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "plugin install explains the local alternative",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rhel-8.10/hardened/steps/cmd_plugin.out|.err",
+          "note": "installing plugins from GitHub is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project); use `herdr plugin link \u003cpath\u003e` for a local plugin checkout"
+        }
+      ]
+    },
+    {
+      "id": "hardened-plugin-refuses",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "plugin install explains the local alternative",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/debian-12/hardened/steps/cmd_plugin.out|.err",
+          "note": "installing plugins from GitHub is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project); use `herdr plugin link \u003cpath\u003e` for a local plugin checkout"
+        }
+      ]
+    },
+    {
+      "id": "hardened-plugin-refuses",
+      "subject": "hardened",
+      "environment": "rocky-8.10-vm",
+      "describe": "plugin install explains the local alternative",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rocky-8.10-vm/hardened/steps/cmd_plugin.out|.err",
+          "note": "installing plugins from GitHub is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project); use `herdr plugin link \u003cpath\u003e` for a local plugin checkout"
+        }
+      ]
+    },
+    {
+      "id": "hardened-version-notice",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "`--version` identifies the build as unofficial",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/ubuntu-22.04/hardened/steps/cmd_version.out|.err",
+          "note": "herdr 0.9.5\nOpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-version-notice",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "`--version` identifies the build as unofficial",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rhel-8.10/hardened/steps/cmd_version.out|.err",
+          "note": "herdr 0.9.5\nOpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-version-notice",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "`--version` identifies the build as unofficial",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/debian-12/hardened/steps/cmd_version.out|.err",
+          "note": "herdr 0.9.5\nOpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-version-notice",
+      "subject": "hardened",
+      "environment": "rocky-8.10-vm",
+      "describe": "`--version` identifies the build as unofficial",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rocky-8.10-vm/hardened/steps/cmd_version.out|.err",
+          "note": "herdr 0.9.5\nOpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    }
+  ],
+  "check_counts": {
+    "detected": 17,
+    "not_applicable": 20,
+    "not_detected": 28,
+    "not_verified": 1
+  },
+  "checks": [
+    {
+      "id": "provenance.tag",
+      "area": "provenance",
+      "subject": "source",
+      "title": "Upstream tag does not resolve to the pinned commit",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "v0.9.5 -\u003e 2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01"
+    },
+    {
+      "id": "provenance.commit",
+      "area": "provenance",
+      "subject": "source",
+      "title": "Checked-out commit differs from the pinned commit",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "HEAD = 2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01"
+    },
+    {
+      "id": "provenance.tag_signature",
+      "area": "provenance",
+      "subject": "source",
+      "title": "Upstream tag carries no signature",
+      "result": "detected",
+      "severity": "low",
+      "summary": ""
+    },
+    {
+      "id": "provenance.release_asset",
+      "area": "provenance",
+      "subject": "original",
+      "title": "Release asset digest differs from the pinned SHA-256",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "herdr-linux-x86_64 sha256 14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d"
+    },
+    {
+      "id": "provenance.asset_signature",
+      "area": "provenance",
+      "subject": "original",
+      "title": "Detached signature / build attestation for the release asset",
+      "result": "not_verified",
+      "severity": "",
+      "summary": "No signature material is checked by this engine version; the digest is verified against the recipe pin only."
+    },
+    {
+      "id": "network.endpoints_in_source",
+      "area": "network",
+      "subject": "source",
+      "title": "Hard-coded remote endpoints in product code",
+      "result": "detected",
+      "severity": "info",
+      "summary": "11 distinct hosts in first-party product code, 105 in vendored code; 22 URL occurrences in tests and 406 in docs not counted; reserved example domains ignored"
+    },
+    {
+      "id": "network.endpoint_overrides",
+      "area": "network",
+      "subject": "source",
+      "title": "Endpoints that environment variables can redirect",
+      "result": "detected",
+      "severity": "info",
+      "summary": ""
+    },
+    {
+      "id": "data.telemetry_keywords",
+      "area": "data",
+      "subject": "source",
+      "title": "Telemetry / crash-reporting SDK names in code",
+      "result": "detected",
+      "severity": "info",
+      "summary": ""
+    },
+    {
+      "id": "static.secrets",
+      "area": "static",
+      "subject": "source",
+      "title": "High-signal credential patterns",
+      "result": "not_detected",
+      "severity": "",
+      "summary": ""
+    },
+    {
+      "id": "static.semgrep",
+      "area": "static",
+      "subject": "source",
+      "title": "Code patterns: network tools, shells, privilege, clipboard, env secrets, dynamic loading",
+      "result": "detected",
+      "severity": "low",
+      "summary": "109 matches across 7 rules; 413 file(s) scanned"
+    },
+    {
+      "id": "supply_chain.sbom",
+      "area": "supply_chain",
+      "subject": "source",
+      "title": "Software bill of materials (CycloneDX)",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "421 components map[cargo:294 github:99 other:28]"
+    },
+    {
+      "id": "supply_chain.known_vulnerabilities",
+      "area": "supply_chain",
+      "subject": "source",
+      "title": "Known vulnerabilities in locked dependencies (OSV, offline database)",
+      "result": "detected",
+      "severity": "low",
+      "summary": "294 locked packages checked, 13 advisories matched"
+    },
+    {
+      "id": "binary.malware_signatures",
+      "area": "binary",
+      "subject": "source",
+      "title": "Known-malware signatures (ClamAV)",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no signature matched; files scanned: 2954"
+    },
+    {
+      "id": "binary.malware_signatures",
+      "area": "binary",
+      "subject": "original",
+      "title": "Known-malware signatures (ClamAV)",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no signature matched; files scanned: 1"
+    },
+    {
+      "id": "binary.format",
+      "area": "binary",
+      "subject": "original",
+      "title": "File type and linkage",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "ELF ELFCLASS64 EM_X86_64, statically linked: true, symbols: 54939, interpreter: \"\", needed libs: []"
+    },
+    {
+      "id": "data.telemetry_symbols",
+      "area": "data",
+      "subject": "original",
+      "title": "Telemetry / crash-reporting SDK symbols linked into the binary",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "none of the SDK names matched 54939 symbols"
+    },
+    {
+      "id": "network.in_process_stack",
+      "area": "network",
+      "subject": "original",
+      "title": "In-process HTTP/TLS client libraries",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no HTTP/TLS client library symbols; network access, if any, must go through other processes or raw sockets (the statically linked libc includes a DNS resolver, as every static musl binary using std::net does)"
+    },
+    {
+      "id": "network.endpoints_in_binary",
+      "area": "network",
+      "subject": "original",
+      "title": "URL strings embedded in the binary",
+      "result": "detected",
+      "severity": "info",
+      "summary": ""
+    },
+    {
+      "id": "supply_chain.sbom",
+      "area": "supply_chain",
+      "subject": "original",
+      "title": "Software bill of materials (CycloneDX)",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "0 components map[]"
+    },
+    {
+      "id": "harden.static_guards",
+      "area": "static",
+      "subject": "hardened",
+      "title": "Patched functions missing their refusal guard",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "8 guarded function(s) checked"
+    },
+    {
+      "id": "build.reproduce",
+      "area": "provenance",
+      "subject": "hardened",
+      "title": "Isolated build failed",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "herdr sha256 6509954d159a44d709fd8139412fab7f08c0af8786a610037622b7e7a9888a96 (29959592 bytes) in 9m32s"
+    },
+    {
+      "id": "stability.unit_tests",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Upstream unit test failures (modules touched by the patches)",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "268 passed, 0 failed, 0 ignored"
+    },
+    {
+      "id": "license.inventory",
+      "area": "license",
+      "subject": "hardened",
+      "title": "Dependency licenses needing review before redistribution",
+      "result": "detected",
+      "severity": "medium",
+      "summary": "294 crates: (MIT OR Apache-2.0) AND Unicode-3.0 ×1; (MIT OR Apache-2.0) AND Unicode-DFS-2016 ×1; 0BSD ×2; 0BSD OR Apache-2.0 ×1; 0BSD OR MIT OR Apache-2.0 ×1; Apache-2.0 / MIT ×1; Apache-2.0 OR BSL-1.0 ×1; Apache-2.0 OR MIT ×12; Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT ×14; Apache-2.0/MIT ×2; BSD-2-Clause OR Apache-2.0 ×1; MIT ×85; MIT AND Unicode-DFS-2016 ×1; MIT OR Apache-2.0 ×145; MIT OR Apache-2.0 OR LGPL-2.1-or-later ×2; MIT OR Zlib OR Apache-2.0 ×1; MIT/Apache-2.0 ×16; Unlicense OR MIT ×2; WTFPL ×1; Zlib ×2; Zlib OR Apache-2.0 OR MIT ×2"
+    },
+    {
+      "id": "network.dynamic_self_egress",
+      "area": "network",
+      "subject": "original",
+      "title": "Outbound connection attempts by the program itself (observed)",
+      "result": "detected",
+      "severity": "medium",
+      "summary": ""
+    },
+    {
+      "id": "network.dynamic_workload_egress",
+      "area": "network",
+      "subject": "original",
+      "title": "Connection attempts by programs run inside the tool (workload, reported separately)",
+      "result": "detected",
+      "severity": "info",
+      "summary": ""
+    },
+    {
+      "id": "remote.listeners",
+      "area": "remote",
+      "subject": "original",
+      "title": "Listening sockets",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no TCP/UDP listener; 2 local IPC endpoint(s) (unix-domain sockets or named pipes)"
+    },
+    {
+      "id": "system.processes",
+      "area": "system",
+      "subject": "original",
+      "title": "Programs started during the scenario",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "/bin/bash, /og/bin/herdr, /opt/og/shims/curl, /opt/og/shims/git, /usr/bin/git, /usr/bin/groups"
+    },
+    {
+      "id": "system.files_written",
+      "area": "system",
+      "subject": "original",
+      "title": "Files created or modified (fresh HOME)",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": ""
+    },
+    {
+      "id": "stability.functional",
+      "area": "stability",
+      "subject": "original",
+      "title": "Functional test failures",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "8 passed, 0 failed"
+    },
+    {
+      "id": "stability.resources",
+      "area": "stability",
+      "subject": "original",
+      "title": "Server memory/threads after idle",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "peak memory 15980 kB, memory 15980 kB, threads 4"
+    },
+    {
+      "id": "network.dynamic_self_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Outbound connection attempts by the program itself (observed)",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no egress attempt by the program itself in any phase"
+    },
+    {
+      "id": "network.dynamic_workload_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Connection attempts by programs run inside the tool (workload, reported separately)",
+      "result": "detected",
+      "severity": "info",
+      "summary": ""
+    },
+    {
+      "id": "remote.listeners",
+      "area": "remote",
+      "subject": "hardened",
+      "title": "Listening sockets",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no TCP/UDP listener; 2 local IPC endpoint(s) (unix-domain sockets or named pipes)"
+    },
+    {
+      "id": "system.processes",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Programs started during the scenario",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "/bin/bash, /og/bin/herdr, /opt/og/shims/curl, /usr/bin/groups"
+    },
+    {
+      "id": "system.files_written",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Files created or modified (fresh HOME)",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": ""
+    },
+    {
+      "id": "stability.functional",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Functional test failures",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "8 passed, 0 failed"
+    },
+    {
+      "id": "stability.resources",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Server memory/threads after idle",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "peak memory 15780 kB, memory 15780 kB, threads 4"
+    },
+    {
+      "id": "network.dynamic_self_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Outbound connection attempts by the program itself (observed)",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no egress attempt by the program itself in any phase"
+    },
+    {
+      "id": "network.dynamic_workload_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Connection attempts by programs run inside the tool (workload, reported separately)",
+      "result": "detected",
+      "severity": "info",
+      "summary": ""
+    },
+    {
+      "id": "remote.listeners",
+      "area": "remote",
+      "subject": "hardened",
+      "title": "Listening sockets",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no TCP/UDP listener; 2 local IPC endpoint(s) (unix-domain sockets or named pipes)"
+    },
+    {
+      "id": "system.processes",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Programs started during the scenario",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "/bin/bash, /og/bin/herdr, /opt/og/shims/curl"
+    },
+    {
+      "id": "system.files_written",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Files created or modified (fresh HOME)",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": ""
+    },
+    {
+      "id": "stability.functional",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Functional test failures",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "8 passed, 0 failed"
+    },
+    {
+      "id": "stability.resources",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Server memory/threads after idle",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "peak memory 15776 kB, memory 15776 kB, threads 4"
+    },
+    {
+      "id": "network.dynamic_self_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Outbound connection attempts by the program itself (observed)",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no egress attempt by the program itself in any phase"
+    },
+    {
+      "id": "network.dynamic_workload_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Connection attempts by programs run inside the tool (workload, reported separately)",
+      "result": "detected",
+      "severity": "info",
+      "summary": ""
+    },
+    {
+      "id": "remote.listeners",
+      "area": "remote",
+      "subject": "hardened",
+      "title": "Listening sockets",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no TCP/UDP listener; 2 local IPC endpoint(s) (unix-domain sockets or named pipes)"
+    },
+    {
+      "id": "system.processes",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Programs started during the scenario",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "/bin/bash, /og/bin/herdr, /opt/og/shims/curl"
+    },
+    {
+      "id": "system.files_written",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Files created or modified (fresh HOME)",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": ""
+    },
+    {
+      "id": "stability.functional",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Functional test failures",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "8 passed, 0 failed"
+    },
+    {
+      "id": "stability.resources",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Server memory/threads after idle",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "peak memory 15780 kB, memory 15780 kB, threads 4"
+    },
+    {
+      "id": "network.dynamic_self_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Outbound connection attempts by the program itself (observed)",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no egress attempt by the program itself in any phase"
+    },
+    {
+      "id": "network.dynamic_workload_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Connection attempts by programs run inside the tool (workload, reported separately)",
+      "result": "detected",
+      "severity": "info",
+      "summary": ""
+    },
+    {
+      "id": "remote.listeners",
+      "area": "remote",
+      "subject": "hardened",
+      "title": "Listening sockets",
+      "result": "detected",
+      "severity": "medium",
+      "summary": ""
+    },
+    {
+      "id": "system.processes",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Programs started during the scenario",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "/bin/bash, /og/bin/herdr, /og/shims/curl"
+    },
+    {
+      "id": "system.files_written",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Files created or modified (fresh HOME)",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": ""
+    },
+    {
+      "id": "stability.functional",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Functional test failures",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "8 passed, 0 failed"
+    },
+    {
+      "id": "stability.resources",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Server memory/threads after idle",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "peak memory 15000 kB, memory 15000 kB, threads 4"
+    },
+    {
+      "id": "binary.malware_signatures",
+      "area": "binary",
+      "subject": "hardened",
+      "title": "Known-malware signatures (ClamAV)",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no signature matched; files scanned: 1"
+    },
+    {
+      "id": "binary.format",
+      "area": "binary",
+      "subject": "hardened",
+      "title": "File type and linkage",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "ELF ELFCLASS64 EM_X86_64, statically linked: true, symbols: 54602, interpreter: \"\", needed libs: []"
+    },
+    {
+      "id": "data.telemetry_symbols",
+      "area": "data",
+      "subject": "hardened",
+      "title": "Telemetry / crash-reporting SDK symbols linked into the binary",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "none of the SDK names matched 54602 symbols"
+    },
+    {
+      "id": "network.in_process_stack",
+      "area": "network",
+      "subject": "hardened",
+      "title": "In-process HTTP/TLS client libraries",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "no HTTP/TLS client library symbols; network access, if any, must go through other processes or raw sockets (the statically linked libc includes a DNS resolver, as every static musl binary using std::net does)"
+    },
+    {
+      "id": "network.endpoints_in_binary",
+      "area": "network",
+      "subject": "hardened",
+      "title": "URL strings embedded in the binary",
+      "result": "detected",
+      "severity": "info",
+      "summary": ""
+    },
+    {
+      "id": "supply_chain.sbom",
+      "area": "supply_chain",
+      "subject": "hardened",
+      "title": "Software bill of materials (CycloneDX)",
+      "result": "not_applicable",
+      "severity": "",
+      "summary": "0 components map[]"
+    },
+    {
+      "id": "static.semgrep",
+      "area": "static",
+      "subject": "hardened",
+      "title": "Code patterns: network tools, shells, privilege, clipboard, env secrets, dynamic loading",
+      "result": "detected",
+      "severity": "low",
+      "summary": "109 matches across 7 rules; 414 file(s) scanned"
+    },
+    {
+      "id": "network.expectations",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Recipe network expectations violated or unverified",
+      "result": "not_detected",
+      "severity": "",
+      "summary": "40 of 40 expectations held"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "herdr",
+      "path": "stages/build/out/herdr",
+      "sha256": "6509954d159a44d709fd8139412fab7f08c0af8786a610037622b7e7a9888a96",
+      "size": 29959592,
+      "role": "hardened_build"
+    },
+    {
+      "name": "herdr-linux-x86_64",
+      "path": "inputs/release/herdr-linux-x86_64",
+      "sha256": "14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d",
+      "size": 30285672,
+      "role": "upstream_release"
+    }
+  ],
+  "limitations": [
+    "Target scope: linux/x86_64 only. Other operating systems, architectures and versions are separate builds with their own reports.",
+    "Dynamic analysis covers the scripted phases, run once per environment (ubuntu-22.04, rhel-8.10, debian-12, rocky-8.10-vm); untested inputs, long-running timers and the interactive TUI client path may behave differently.",
+    "Isolation: ubuntu-22.04: container with no network interface (Ubuntu 24.04.5 LTS, kernel 7.0.0-1020-azure); containers share that kernel; rhel-8.10: container with no network interface (Ubuntu 24.04.5 LTS, kernel 7.0.0-1020-azure); containers share that kernel; debian-12: container with no network interface (Ubuntu 24.04.5 LTS, kernel 7.0.0-1020-azure); containers share that kernel; rocky-8.10-vm: QEMU/KVM guest without a network device, discarded after the run",
+    "The build is not claimed to be bit-for-bit reproducible; only digests of inputs and outputs are recorded. Reproducibility has to be shown by comparing two independent runs.",
+    "Static matches are possibilities, dynamic observations are what happened under the recorded conditions; neither proves absence of behaviour.",
+    "ubuntu-22.04: A container shares the host's kernel: this covers Ubuntu 22.04's user space, not its 5.15 kernel.",
+    "rhel-8.10: A container shares the host's kernel: this covers RHEL 8.10's user space, not its 4.18 kernel (see the rocky-8.10-vm environment).",
+    "debian-12: A container shares the host's kernel: this covers the distribution's user space (libraries, git, shell), not its kernel.",
+    "rocky-8.10-vm: Rocky Linux is rebuilt from RHEL sources; it is not Red Hat's own build.",
+    "rocky-8.10-vm: Runs only on a Linux x86_64 host with KVM (the GitHub ubuntu runner); elsewhere it is reported as not run.",
+    "provenance.asset_signature [original] not_verified: Detached signature / build attestation for the release asset"
+  ],
+  "reports": {
+    "NETWORK_REPORT.json": "reports/herdr-0.9.5-offline-linux-x86_64/20261219T045700Z/NETWORK_REPORT.json",
+    "SECURITY_REPORT.md": "reports/herdr-0.9.5-offline-linux-x86_64/20261219T045700Z/SECURITY_REPORT.md",
+    "SHA256SUMS": "reports/herdr-0.9.5-offline-linux-x86_64/20261219T045700Z/SHA256SUMS",
+    "report.json": "reports/herdr-0.9.5-offline-linux-x86_64/20261219T045700Z/report.json"
+  },
+  "download": null,
+  "disclaimer": "This report records what was checked, how, and what was found. It does not certify the software as safe, free of malware or vulnerabilities, leak-proof, or fit for any organisation's use. \"Not detected\" means a check ran and found nothing; it is not a guarantee. Profiles are not official security grades."
+}
