@@ -35,7 +35,7 @@ Reproducibility so far (2026-12-19), compared run by run:
 
 - **linux/aarch64:** `038cd8a1…f0ef` in every run compared, both locally
   (Docker Desktop) and on GitHub's arm64 runner.
-- **linux/x86_64:** `6db53ea8…3121` in four of five CI runs. The other run,
+- **linux/x86_64:** `6db53ea8…3121` in five of six CI runs. The other run,
   from the same inputs, produced `6509954d…8a96`.
   - The file size is the same, and 1,624 bytes differ.
   - The only differences are the numbers in Zig's anonymous symbol names
@@ -45,7 +45,7 @@ Reproducibility so far (2026-12-19), compared run by run:
   - The next things to try are a single-threaded Zig build, or stripping
     those local symbols.
 - **windows/x86_64:** every CI run produced a different `herdr.exe`
-  (`3236a93e…`, `bd8519e7…`, `1d2e054c…`, `33cd0375…`).
+  (`3236a93e…`, `bd8519e7…`, `1d2e054c…`, `33cd0375…`, `68fcb6c3…`).
   - The likely causes are MSVC linker timestamps and debug paths, plus the
     same Zig symbol naming.
   - The next thing to try is `/Brepro` with a path-independent PDB.
