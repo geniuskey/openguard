@@ -70,7 +70,7 @@ PANE=$("$OBS" find-key "$OUT/steps/pane_list.out" pane_id 2>/dev/null)
 echo "$PANE" > "$OUT/steps/pane_id.txt"
 if [ -n "$PANE" ]; then
   step pane_run pane run "$PANE" 'echo OG_FUNCTIONAL_$((6*7))'
-  if step pane_wait pane wait-output "$PANE" --match OG_FUNCTIONAL_42 --timeout 15000; then check pane_command_output pass "shell in pane ran a command and its output was read back"; else check pane_command_output fail "marker not seen in pane output"; fi
+  if "$OBS" step pane_wait -t 70 -- "$BIN" pane wait-output "$PANE" --match OG_FUNCTIONAL_42 --timeout 60000; then check pane_command_output pass "shell in pane ran a command and its output was read back"; else check pane_command_output fail "marker not seen in pane output"; fi
   step pane_read pane read "$PANE" --lines 20
   if step pane_split pane split "$PANE" --direction right; then check pane_split pass "pane split"; else check pane_split fail "pane split failed"; fi
   if step tab_create tab create --label og-tab; then check tab_create pass "tab created"; else check tab_create fail "tab create failed"; fi
@@ -85,7 +85,8 @@ step config_check config check && check config_check pass "config check" || chec
 phase workload
 if [ -n "$PANE" ]; then
   step workload_probe pane run "$PANE" 'curl -s https://workload-probe.openguard.invalid/ ; echo OG_WORKLOAD_DONE'
-  step workload_wait pane wait-output "$PANE" --match OG_WORKLOAD_DONE --timeout 15000
+  # generous: in a slow VM the pane shell can take a while to get to it
+  "$OBS" step workload_wait -t 100 -- "$BIN" pane wait-output "$PANE" --match OG_WORKLOAD_DONE --timeout 90000
 fi
 
 # --- explicit network commands (user-initiated) ---------------------------

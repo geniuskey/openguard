@@ -12,7 +12,8 @@ for run in work/runs/*/*; do
   for d in stages/report bundle stages/observe stages/verify stages/analyze/raw stages/build/logs stages/fetch/logs; do
     [ -d "$run/$d" ] || continue
     mkdir -p "$out/$d"
-    rsync -a --exclude '*-bin/' --exclude '*-vm/' --exclude 'source/' "$run/$d/" "$out/$d/"
+    # leave out program copies and VM scratch (<subject>-bin, -vm, -shims, -home)
+    rsync -a --exclude 'original-*/' --exclude 'hardened-*/' --exclude 'source/' "$run/$d/" "$out/$d/"
   done
   find "$run/stages" -maxdepth 2 -name 'checks.json' -o -maxdepth 2 -name 'record.json' -o -maxdepth 2 -name 'buildinfo.json' | while read -r f; do
     mkdir -p "$out/$(dirname "${f#$run/}")"; cp "$f" "$out/${f#$run/}"

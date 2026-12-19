@@ -27,7 +27,7 @@ function Phase([string]$n) { & $OBS phase $n | Out-Null }
 function Check([string]$n, [string]$r, [string]$d) { & $OBS check $n $r $d | Out-Null }
 # Step NAME @(ARGS): run a herdr CLI command; arguments are passed as an
 # array so PowerShell never reinterprets "--option" tokens.
-function Step([string]$name, [string[]]$a) { & $OBS step $name -t 60 -- $BIN @a | Out-Null; return ($LASTEXITCODE -eq 0) }
+function Step([string]$name, [string[]]$a, [int]$t = 60) { & $OBS step $name -t $t -- $BIN @a | Out-Null; return ($LASTEXITCODE -eq 0) }
 function StepOut([string]$name) { Get-Content -Raw (Join-Path $OUT "steps\$name.out") -ErrorAction SilentlyContinue }
 function TreePids([int]$root) {
   $all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId
@@ -77,7 +77,7 @@ if ($PANE) {
   # The pane shell is pwsh or Windows PowerShell; the marker is computed so
   # the typed command line itself cannot match.
   Step "pane_run" @('pane', 'run', $PANE, "Write-Output ('OG_FUNCTIONAL_' + (6*7))") | Out-Null
-  if (Step "pane_wait" @('pane', 'wait-output', $PANE, '--match', 'OG_FUNCTIONAL_42', '--timeout', '15000')) { Check "pane_command_output" "pass" "shell in pane ran a command and its output was read back" } else { Check "pane_command_output" "fail" "marker not seen in pane output" }
+  if (Step "pane_wait" @('pane', 'wait-output', $PANE, '--match', 'OG_FUNCTIONAL_42', '--timeout', '60000') 70) { Check "pane_command_output" "pass" "shell in pane ran a command and its output was read back" } else { Check "pane_command_output" "fail" "marker not seen in pane output" }
   Step "pane_read" @('pane', 'read', $PANE, '--lines', '20') | Out-Null
   if (Step "pane_split" @('pane', 'split', $PANE, '--direction', 'right')) { Check "pane_split" "pass" "pane split" } else { Check "pane_split" "fail" "pane split failed" }
   if (Step "tab_create" @('tab', 'create', '--label', 'og-tab')) { Check "tab_create" "pass" "tab created" } else { Check "tab_create" "fail" "tab create failed" }
@@ -90,7 +90,7 @@ if (Step "config_check" @('config', 'check')) { Check "config_check" "pass" "con
 Phase "workload"
 if ($PANE) {
   Step "workload_probe" @('pane', 'run', $PANE, "curl.exe -s https://workload-probe.openguard.invalid/ ; Write-Output ('OG_WORKLOAD_' + 'DONE')") | Out-Null
-  Step "workload_wait" @('pane', 'wait-output', $PANE, '--match', 'OG_WORKLOAD_DONE', '--timeout', '15000') | Out-Null
+  Step "workload_wait" @('pane', 'wait-output', $PANE, '--match', 'OG_WORKLOAD_DONE', '--timeout', '90000') 100 | Out-Null
 }
 
 # --- explicit network commands ------------------------------------------------

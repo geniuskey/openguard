@@ -14,7 +14,7 @@
 | Verification (static and dynamic, original vs build) | Done for linux/aarch64 |
 | Bundle with licences, notices, patches, source, BUILD.md, SBOM, SHA256SUMS | Done (unsigned) |
 | Test catalog | Done: static site generated locally, not deployed |
-| Traceability across repeated runs | Three recorded runs (20261219T012024Z, …012649Z, …013146Z) from the same pinned inputs built byte-identical binaries (sha256 `038cd8a1…f0ef`), including after an unrelated change to the builder image. Observed on one host only; not tested on a second machine |
+| Traceability across repeated runs | Three local runs from the same pinned inputs built byte-identical binaries (sha256 `038cd8a1…f0ef`). In v0.2 the same file came out of a run on a second, independent machine (GitHub `ubuntu-24.04-arm` runner, Docker Engine on Ubuntu 24.04) after the builder became multi-architecture, so the linux/aarch64 build is reproducible across these two hosts |
 | Publication | **Not done, by design.** Needs human review, licence and trademark confirmation, and explicit approval |
 
 ## Platforms (v0.2)
