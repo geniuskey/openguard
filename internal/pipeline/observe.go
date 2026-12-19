@@ -246,6 +246,10 @@ func (c *Ctx) observeHost(env Environment, subject, payload, out string, idle in
 	home := filepath.Join(filepath.Dir(payload), subject+"-home")
 	_ = os.RemoveAll(home)
 	_ = os.MkdirAll(home, 0o755)
+	// Loopback SSH remotes (og-observe) get a short root: installers on a
+	// Windows "remote" build paths that pass MAX_PATH under the run directory.
+	loop := filepath.Join(filepath.VolumeName(payload)+string(filepath.Separator), "og", "lb-"+subject)
+	_ = os.RemoveAll(loop)
 	obs.Image = "host"
 	obs.Conditions = map[string]string{
 		"environment": env.Description,
@@ -261,12 +265,14 @@ func (c *Ctx) observeHost(env Environment, subject, payload, out string, idle in
 	rec, err := sandbox.RunHost(c.Context, sandbox.HostSpec{Name: "og-observe-" + env.ID + "-" + subject,
 		Command: scriptCommand(filepath.Join(c.Recipe.Dir, t.Dynamic)),
 		Env: map[string]string{"OG_IDLE_SECONDS": strconv.Itoa(idle), "OG_OUT": out, "OG_BIN": filepath.Join(payload, filepath.Base(t.Artifact)),
-			"OG_OBSERVE": shim, "OG_SHIMS": shims, "OG_HOME": home},
+			"OG_OBSERVE": shim, "OG_SHIMS": shims, "OG_HOME": home, "OG_LOOPBACK_ROOT": loop},
 		Dir: home, Timeout: time.Duration(idle+600) * time.Second, Stdout: lf, Stderr: lf, Isolation: iso.Summary})
 	// Nothing started from the payload or the shims may outlive the run.
-	if left := sandbox.KillUnder(filepath.Dir(payload)); left != "" {
-		rec.Note = strings.TrimSpace(rec.Note + " stopped after the scenario: " + strings.ReplaceAll(left, "\r\n", ", "))
-		fmt.Fprintf(lf, "\nopenguard: stopped leftover processes: %s\n", left)
+	for _, d := range []string{filepath.Dir(payload), loop} {
+		if left := sandbox.KillUnder(d); left != "" {
+			rec.Note = strings.TrimSpace(rec.Note + " stopped after the scenario: " + strings.ReplaceAll(left, "\r\n", ", "))
+			fmt.Fprintf(lf, "\nopenguard: stopped leftover processes: %s\n", left)
+		}
 	}
 	c.Run.AddContainer("observe", rec)
 	if err != nil {

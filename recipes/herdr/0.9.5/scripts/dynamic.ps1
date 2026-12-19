@@ -23,7 +23,8 @@ $env:PATH = "$SHIMS;$env:PATH"
 $env:OG_OUT = $OUT
 # Loopback SSH remotes live here; set before the server starts, because pane
 # shells (and the herdr --remote clients started in them) inherit its environment.
-$env:OG_LOOPBACK_ROOT = Join-Path $H "og-loopback"
+# The engine gives a short path (Windows installers on a "remote" hit MAX_PATH otherwise).
+if (-not $env:OG_LOOPBACK_ROOT) { $env:OG_LOOPBACK_ROOT = Join-Path $H "og-loopback" }
 Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber | ConvertTo-Json | Set-Content (Join-Path $OUT "os-release.json")
 
 function Phase([string]$n) { & $OBS phase $n | Out-Null }
