@@ -92,6 +92,23 @@ committed `catalog/` directory. A maintainer deploys it by hand:
 npx wrangler deploy        # static-assets Worker, see wrangler.jsonc
 ```
 
+### Publishing a build
+
+Binaries are published only as GitHub releases of this repository (tags like
+`herdr-v0.9.5-og.1`), and only the exact bundles a CI run produced:
+
+1. Run the **Pipeline** workflow on `main` with `attest: true`. Its separate
+   signing job attests the programs in the bundles.
+2. A person reviews each target's report, patches and residual risks, and
+   commits `catalog/reviews/<entry>/<run-id>.yaml` with `decision: approved`
+   and `download_url: https://github.com/geniuskey/openguard/releases/tag/<tag>`
+   (see [catalog/README.md](catalog/README.md)).
+3. Run the **Release** workflow with the Pipeline run ID and the tag. It
+   checks the run, every bundle's checksums, attestation, gate and review
+   file, then waits for approval in the `release` environment before it
+   signs the archives and creates the release (a draft by default).
+4. Rebuild and deploy the catalog so the entries show the download link.
+
 ## How it works
 
 ```

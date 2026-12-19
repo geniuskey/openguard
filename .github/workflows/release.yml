@@ -1,0 +1,151 @@
+# Publishes reviewed bundles from one Pipeline run as a GitHub release.
+#
+# Started by hand only. Nothing is rebuilt: the release carries the exact
+# bundles a Pipeline run produced, after these checks:
+#   - the run is a successful Pipeline run on main, started by hand with
+#     attest: true, and its "Sign build provenance" job succeeded;
+#   - every bundle's own SHA256SUMS still matches, and its herdr binary
+#     carries a provenance attestation signed by that Pipeline workflow;
+#   - every bundle's gate is not "hold";
+#   - main holds a review file catalog/reviews/<entry>/<run-id>.yaml for
+#     every bundle with decision: approved, and its download_url names this
+#     release.
+# The publish job runs in the "release" environment, which needs a
+# maintainer's approval, and is the only job with write access. By default it
+# creates a draft release that a person then publishes.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Pipeline run ID (on main, started with attest)
+        required: true
+      tag:
+        description: Release tag, e.g. herdr-v0.9.5-og.1
+        required: true
+      draft:
+        description: Create the release as a draft
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the run, the bundles and the reviews
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, persist-credentials: false}
+      - name: Check the tag name
+        run: |
+          [[ "$TAG" =~ ^[a-z0-9][a-z0-9-]*-v[0-9][0-9A-Za-z.]*-og\.[0-9]+$ ]] || { echo "::error::tag must look like herdr-v0.9.5-og.1"; exit 1; }
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then echo "::error::release $TAG exists"; exit 1; fi
+      - name: Check the Pipeline run
+        run: |
+          gh api "repos/$REPO/actions/runs/$RUN_ID" > run.json
+          jq -e '.path == ".github/workflows/pipeline.yml" and .event == "workflow_dispatch"
+                 and .head_branch == "main" and .conclusion == "success"' run.json \
+            || { echo "::error::run $RUN_ID is not a successful hand-started Pipeline run on main"; jq '{path,event,head_branch,conclusion}' run.json; exit 1; }
+          gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --paginate --jq '.jobs[] | select(.name == "Sign build provenance") | .conclusion' > attest.txt
+          grep -qx success attest.txt || { echo "::error::the run's provenance was not signed (start the Pipeline with attest: true)"; exit 1; }
+          echo "commit $(jq -r .head_sha run.json)"
+      - name: Download the run's results
+        run: gh run download "$RUN_ID" -R "$REPO" -p 'results-*' -D results
+      - name: Check every bundle
+        run: |
+          set -euo pipefail
+          url="https://github.com/$REPO/releases/tag/$TAG"
+          mkdir -p dist; n=0
+          for b in results/*/*/*/bundle/*/; do
+            b=${b%/}; run=$(basename "$(dirname "$(dirname "$b")")"); entry=$(basename "$(dirname "$(dirname "$(dirname "$b")")")")
+            echo "== $entry $run"
+            (cd "$b" && sha256sum --quiet -c SHA256SUMS)
+            gate=$(jq -r .gate.status "$b/report.json")
+            [ "$gate" != hold ] || { echo "::error::$entry/$run: gate is hold"; exit 1; }
+            for bin in "$b/herdr" "$b/herdr.exe"; do
+              [ -f "$bin" ] || continue
+              gh attestation verify "$bin" -R "$REPO" --signer-workflow "$REPO/.github/workflows/pipeline.yml" > /dev/null
+              echo "attestation ok: $(basename "$bin")"
+            done
+            rv="catalog/reviews/$entry/$run.yaml"
+            [ -f "$rv" ] || { echo "::error::no review file $rv on main"; exit 1; }
+            [ "$(yq -r .decision "$rv")" = approved ] || { echo "::error::$rv: decision is not approved"; exit 1; }
+            [ "$(yq -r .download_url "$rv")" = "$url" ] || { echo "::error::$rv: download_url must be $url"; exit 1; }
+            name=$(basename "$b")
+            if [ -f "$b/herdr.exe" ]; then
+              (cd "$(dirname "$b")" && find "$name" -exec touch -h -d 1980-01-02T00:00:00Z {} + && find "$name" -type f | LC_ALL=C sort | zip -X -q "$OLDPWD/dist/$name.zip" -@)
+            else
+              tar -C "$(dirname "$b")" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - "$name" | gzip -n > "dist/$name.tar.gz"
+            fi
+            echo "- \`$entry\`: run $run, gate $gate, review by $(yq -r .reviewer "$rv") on $(yq -r .date "$rv")" >> reviews.md
+            n=$((n+1))
+          done
+          [ "$n" -gt 0 ] || { echo "::error::no bundles in run $RUN_ID"; exit 1; }
+          (cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+      - name: Write release notes
+        run: |
+          sha=$(jq -r .head_sha run.json)
+          cat > dist/NOTES.md <<EOF
+          OpenGuard build, not an official upstream release. Each archive holds the
+          program, \`SECURITY_REPORT.md\`, \`report.json\`, \`NETWORK_REPORT.json\`, the
+          patches, licences and notices, the SBOM and \`BUILD.md\`.
+
+          Built by [Pipeline run $RUN_ID](https://github.com/$REPO/actions/runs/$RUN_ID)
+          from commit \`$sha\`. Reviewed bundles:
+
+          $(cat reviews.md)
+
+          Verify an archive and the program in it:
+
+          \`\`\`
+          sha256sum -c SHA256SUMS --ignore-missing
+          gh attestation verify <archive or program> -R $REPO
+          \`\`\`
+
+          Reports and residual risks: https://openguard.euiyun.com
+          EOF
+      - uses: actions/upload-artifact@v4
+        with: {name: release-dist, path: dist/, retention-days: 7}
+
+  publish:
+    name: Publish the release
+    needs: check
+    runs-on: ubuntu-24.04
+    environment: release
+    # The only job that can write: it runs no project code, only signs and
+    # uploads the archives the check job assembled.
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: release-dist, path: dist}
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
+      - name: Create the release
+        run: |
+          shopt -s nullglob
+          draft=; [ "${{ inputs.draft }}" = true ] && draft=--draft
+          gh release create "${{ inputs.tag }}" -R "${{ github.repository }}" --target "${{ github.sha }}" $draft \
+            --title "${{ inputs.tag }}" --notes-file dist/NOTES.md \
+            dist/*.tar.gz dist/*.zip dist/SHA256SUMS
