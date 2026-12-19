@@ -28,13 +28,27 @@ foreach ($name in "Runner.Listener", "Runner.Worker", "Runner.PluginHost", "Wind
 # GitHub's hosted-runner job daemon (a randomly named copy under %TEMP%,
 # e.g. provjobd.exe818280456): when it cannot connect, the runner loses
 # contact with GitHub after roughly ten minutes and the job hangs.
-foreach ($p in Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like "provjobd*" }) { if ($p.Path) { $runner += $p.Path } }
+# Its path comes with 8.3 short names (C:\Users\RUNNER~1\...), which the
+# firewall rejects, so it is expanded first; the rule is best effort.
+Add-Type -Namespace OG -Name Native -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern uint GetLongPathName(string s, System.Text.StringBuilder b, uint n);'
+$daemons = @()
+foreach ($p in Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like "provjobd*" }) {
+  if ($p.Path) { $sb = New-Object System.Text.StringBuilder 1024; if ([OG.Native]::GetLongPathName($p.Path, $sb, 1024) -gt 0) { $daemons += $sb.ToString() } else { $daemons += $p.Path } }
+}
 $runner = @($runner | Sort-Object -Unique)
-Write-Host "allowed outbound: $($runner -join ', ')"
+$daemons = @($daemons | Sort-Object -Unique)
+Write-Host "allowed outbound: $(($runner + $daemons) -join ', ')"
 if (-not ($runner | Where-Object { [IO.Path]::GetFileName($_) -like "Runner.*" })) { throw "CI runner processes not found; refusing to cut the network without keeping the runner connected" }
 Get-NetFirewallRule -Direction Outbound -Action Allow -Enabled True | Disable-NetFirewallRule
 foreach ($path in $runner) {
   New-NetFirewallRule -DisplayName "OpenGuard: CI runner $([IO.Path]::GetFileName($path))" -Direction Outbound -Action Allow -Program $path -Profile Any | Out-Null
+}
+foreach ($path in $daemons) {
+  try {
+    New-NetFirewallRule -DisplayName "OpenGuard: CI job daemon" -Direction Outbound -Action Allow -Program $path -Profile Any -ErrorAction Stop | Out-Null
+  } catch {
+    Write-Warning "could not allow the CI job daemon ($path): $($_.Exception.Message); a long job may lose contact with GitHub"
+  }
 }
 $dns = @(Get-DnsClientServerAddress | ForEach-Object { $_.ServerAddresses } | Sort-Object -Unique)
 if ($dns.Count -gt 0) {
