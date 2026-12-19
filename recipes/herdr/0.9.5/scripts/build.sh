@@ -38,3 +38,5 @@ if [ "${OG_RUN_TESTS:-0}" = "1" ]; then
     > /og/out/unit-tests.txt 2>&1
   echo $? > /og/out/unit-tests.rc
 fi
+# Readable by the host user, whatever its uid.
+chmod -R a+rX /og/out
