@@ -1,0 +1,5108 @@
+{
+  "schema": "openguard.report/v2",
+  "generated": "2026-12-19T07:41:29Z",
+  "engine": "openguard 0.1.0-dev",
+  "disclaimer": "This report records what was checked, how, and what was found. It does not certify the software as safe, free of malware or vulnerabilities, leak-proof, or fit for any organisation's use. \"Not detected\" means a check ran and found nothing; it is not a guarantee. Profiles are not official security grades.",
+  "run": {
+    "id": "20261219T072629Z",
+    "inputs": {
+      "build.deps_digest": "f9007243f371dc5b38741d99f5a73f27f53bae4ecdce3556fdb9c5fb7f9fa842",
+      "build.script": "df7e479a25f76e2b483f0e1e7350bc955a31feee3551804d253d7bcefead4e74",
+      "builder.dockerfile": "4e709f562fff2ca1b1bdb62371ce2c0819e3bda7d9f6501e28af2eea4c0ed33d",
+      "harden.patched_source_digest": "e219a19b746e8652a57dfb0cc519a8cce77984fe3f345675e92d4e2412a5494e",
+      "observer.context": "35710685aa9eb770886395e37d9064f69a880a6061dffd5b094f1fefe9c8de19",
+      "patch.0001-og-off-00-build-notice.patch": "5ce7521fd7e8e1d8c360bbe6636df6f50257ae72bccc11065331e206886e8b0f",
+      "patch.0002-og-off-01-background-checks.patch": "72f087b1722b9a8740005adba8c87b4edc54c3924fa6f1ff7d2a8657ad6ad2e2",
+      "patch.0003-og-off-02-self-update.patch": "6ca4863bf8447e2c71d39fd05cad67f97a210ab6ad5020010c49ec6023b60794",
+      "patch.0004-og-off-03-agent-manifests.patch": "2ef3701db6e3b03d13febb936fece83eb14c35b0ec63caf3383c101a32f3b878",
+      "patch.0005-og-off-04-remote-asset-download.patch": "b9b134791801befc27bbbc3c5859117daacc3c49bc1e247843f45b4d816b1155",
+      "patch.0006-og-off-05-github-plugin-install.patch": "2d583dbbd41eaaf0f5b0fbb5fa9296f8c5673a1eccb18179c81c6ce3d82c0345",
+      "recipe": "d75ecfad20ebadb2646d49ab9ae21f8cd00b6812c2f0763c1da456ae17269624",
+      "upstream.asset.herdr-linux-aarch64": "17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c",
+      "upstream.commit": "2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01",
+      "upstream.source_digest": "99fd354f0a1322a588531c0276e780bbc93d71e48d9a0c04cf209f16b8ad9fde"
+    },
+    "images": {
+      "builder": "openguard/builder-herdr:4e709f562fff-linux-arm64@sha256:a0fa827b323b51668eaf991bf95822e1db00013d801d87266afe3ce519fca26c",
+      "fetch": "openguard/builder-herdr:4e709f562fff-native@sha256:a0fa827b323b51668eaf991bf95822e1db00013d801d87266afe3ce519fca26c",
+      "observer.debian-12": "openguard/observer-debian-12:35710685aa9e-linux-arm64@sha256:c9d5194742feb345c26227029acfb92056be309803db616f38995d7ac69cea2a",
+      "observer.rhel-8.10": "openguard/observer-rhel-8.10:35710685aa9e-linux-arm64@sha256:cee0d307ef1fb8a8eb33a5249d8d59799a89ee5fdd519d134f2dbc519ea75ccb",
+      "observer.ubuntu-22.04": "openguard/observer-ubuntu-22.04:35710685aa9e-linux-arm64@sha256:d5a624c00181384bf4c61de021e30e1d46ee728c30936a2968aeba670f80edf8"
+    },
+    "outputs": {
+      "build.herdr": "038cd8a18f76ceb8c08865de60abadb221f3f68e4b7eae0394d2b623dff4f0ef"
+    }
+  },
+  "recipe": {
+    "id": "herdr",
+    "name": "Herdr",
+    "path": "recipes/herdr/0.9.5/recipe.yaml",
+    "sha256": "d75ecfad20ebadb2646d49ab9ae21f8cd00b6812c2f0763c1da456ae17269624"
+  },
+  "upstream": {
+    "repo": "https://github.com/herdrdev/herdr",
+    "tag": "v0.9.5",
+    "tag_signature": "none",
+    "commit": "2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01",
+    "version": "0.9.5",
+    "license": "Apache-2.0",
+    "source_digest": "99fd354f0a1322a588531c0276e780bbc93d71e48d9a0c04cf209f16b8ad9fde",
+    "release_assets": [
+      {
+        "name": "herdr-linux-aarch64",
+        "path": "inputs/release/herdr-linux-aarch64",
+        "sha256": "17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c",
+        "size": 27900752,
+        "role": "upstream_release"
+      }
+    ]
+  },
+  "distribution": {
+    "name": "openguard-herdr",
+    "notice": "Unofficial build. This is herdr 0.9.5 rebuilt by OpenGuard with the changes listed below. It is not published, endorsed or supported by the Herdr project; report problems with this build to OpenGuard, not upstream."
+  },
+  "target": {
+    "platform": "linux/aarch64",
+    "triple": "aarch64-unknown-linux-musl",
+    "executor": "docker"
+  },
+  "environments": [
+    {
+      "id": "ubuntu-22.04",
+      "kind": "container",
+      "description": "Ubuntu 22.04 LTS user space in a container",
+      "primary": true,
+      "subjects": [
+        "original",
+        "hardened"
+      ],
+      "status": "observed",
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "Ubuntu 22.04 LTS user space in a container",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "limits": [
+        "A container shares the host's kernel: this covers Ubuntu 22.04's user space, not its 5.15 kernel."
+      ]
+    },
+    {
+      "id": "rhel-8.10",
+      "kind": "container",
+      "description": "Red Hat Enterprise Linux 8.10 user space (Red Hat Universal Base Image 8.10) in a container",
+      "primary": false,
+      "subjects": [
+        "hardened"
+      ],
+      "status": "observed",
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "Red Hat Enterprise Linux 8.10 user space (Red Hat Universal Base Image 8.10) in a container",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "limits": [
+        "A container shares the host's kernel: this covers RHEL 8.10's user space, not its 4.18 kernel (see the rocky-8.10-vm environment)."
+      ]
+    },
+    {
+      "id": "debian-12",
+      "kind": "container",
+      "description": "Debian 12 (bookworm) user space in a container",
+      "primary": false,
+      "subjects": [
+        "hardened"
+      ],
+      "status": "observed",
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "Debian 12 (bookworm) user space in a container",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "limits": [
+        "A container shares the host's kernel: this covers the distribution's user space (libraries, git, shell), not its kernel."
+      ]
+    }
+  ],
+  "profile": {
+    "id": "offline",
+    "title": "Offline",
+    "description": "Herdr makes no network request of its own. Background version and agent-manifest checks are off, and the commands that would download from herdr.dev, GitHub or Homebrew refuse with an explanation. Terminal management, the local IPC sockets and SSH remote attach to a host the user names are kept. Programs that users run inside panes (shells, coding agents) are not restricted by this build.",
+    "network_policy": {
+      "external": [],
+      "internal": [],
+      "local": [
+        "unix-domain sockets herdr.sock and herdr-client.sock in the herdr config directory (Linux), named pipes on Windows (client/server and API)"
+      ],
+      "user_initiated": [
+        "ssh to the host given with --remote (remote attach); no binary download",
+        "git, run by herdr for local repository status and worktrees (local operations)",
+        "browser opened via xdg-open/open for a link the user clicks"
+      ]
+    },
+    "feature_changes": [
+      "No 'update available' notices or release notes from herdr.dev.",
+      "`herdr update` and `herdr update channel set` refuse; replace the binary with a newer reviewed build instead.",
+      "Agent detection uses the manifests compiled into the binary; `herdr server update-agent-manifests` refuses.",
+      "`herdr plugin install` / `plugin update` from GitHub refuse; `herdr plugin link \u003cpath\u003e` for a local checkout works.",
+      "Remote attach no longer downloads a herdr binary for the remote host; install it there yourself or set HERDR_REMOTE_BINARY.",
+      "`herdr --version` prints an extra line identifying this unofficial build."
+    ],
+    "constraints": [
+      "Previously cached remote agent-detection manifests in the herdr state directory (from an upstream install) are still read; delete ~/.local/state/herdr/agent-detection to rely only on built-in manifests.",
+      "Shells and coding agents started inside herdr keep whatever network access the system gives them; restrict them with OS or network policy.",
+      "Without self-update, security fixes arrive only as new reviewed builds: watch the catalog entry.",
+      "Each platform is a separate build with its own report; a platform is covered only where its report says so."
+    ]
+  },
+  "isolation": {
+    "cpus": "4",
+    "host_os": "linux/arm64",
+    "isolation_ok": "true",
+    "kernel": "7.0.0-1020-azure",
+    "memory_bytes": "16715862016",
+    "network_none_probe": "up: none ipv4_routes:0 ipv6_routes_non_lo:0",
+    "platform": "linux/aarch64",
+    "runtime": "docker 28.0.4",
+    "runtime_os": "Ubuntu 24.04.5 LTS",
+    "security_options": "[\"name=apparmor\",\"name=seccomp,profile=builtin\",\"name=cgroupns\"]",
+    "vm_boundary": "no (containers share the host kernel)"
+  },
+  "stages": [
+    {
+      "error": "",
+      "name": "collect",
+      "status": "ok"
+    },
+    {
+      "error": "",
+      "name": "analyze",
+      "status": "ok"
+    },
+    {
+      "error": "",
+      "name": "harden",
+      "status": "ok"
+    },
+    {
+      "error": "",
+      "name": "fetch",
+      "status": "ok"
+    },
+    {
+      "error": "",
+      "name": "build",
+      "status": "ok"
+    },
+    {
+      "error": "",
+      "name": "observe",
+      "status": "ok"
+    },
+    {
+      "error": "",
+      "name": "verify",
+      "status": "ok"
+    },
+    {
+      "error": "",
+      "name": "report",
+      "status": "running"
+    }
+  ],
+  "gate": {
+    "status": "hold",
+    "reasons": [
+      "finding RUSTSEC-2026-0649 in supply_chain.known_vulnerabilities (source) has no severity rating and needs human triage",
+      "finding RUSTSEC-2026-0650 in supply_chain.known_vulnerabilities (source) has no severity rating and needs human triage",
+      "finding RUSTSEC-2026-0659 in supply_chain.known_vulnerabilities (source) has no severity rating and needs human triage",
+      "policy OG-OFF-04 is not_verified",
+      "licence and trademark review for redistribution has not been recorded in the recipe",
+      "human review of this report, the patches and the residual risks has not been recorded (required before any publication)"
+    ]
+  },
+  "policies": [
+    {
+      "id": "OG-OFF-00",
+      "title": "Identify the build as unofficial",
+      "policy": "distribution-identity",
+      "status": "applied",
+      "reason": "A modified build must not be mistaken for an official Herdr release (Apache-2.0 §4(b), trademark caution).",
+      "patches": [
+        "patches/offline/0001-og-off-00-build-notice.patch"
+      ],
+      "static_verification": "verified",
+      "dynamic_verification": "verified",
+      "dynamic_note": "hardened-version-notice: held"
+    },
+    {
+      "id": "OG-OFF-01",
+      "title": "Background version check and agent-manifest refresh disabled",
+      "policy": "auto-update-and-remote-configuration",
+      "status": "applied",
+      "reason": "At start and every 30 minutes the server fetches https://herdr.dev/latest.json (or the Homebrew formula API) and https://herdr.dev/agent-detection/index.toml plus per-agent manifests without user action. Observed dynamically in the upstream build. The manifests change how agents are detected at run time (remote configuration).",
+      "patches": [
+        "patches/offline/0002-og-off-01-background-checks.patch"
+      ],
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/app/mod.rs",
+          "line": 85,
+          "note": "AppPolicy::PRODUCTION background_updates: true"
+        },
+        {
+          "kind": "file",
+          "path": "src/app/mod.rs",
+          "line": 101,
+          "note": "AppPolicy::HANDOFF_REPLACEMENT background_updates: true"
+        },
+        {
+          "kind": "file",
+          "path": "src/app/mod.rs",
+          "line": 42,
+          "note": "AUTO_UPDATE_CHECK_INTERVAL = 30 min"
+        },
+        {
+          "kind": "file",
+          "path": "src/app/mod.rs",
+          "line": 591,
+          "note": "version check thread spawned at startup"
+        },
+        {
+          "kind": "file",
+          "path": "src/app/mod.rs",
+          "line": 599,
+          "note": "manifest check thread spawned at startup"
+        },
+        {
+          "kind": "file",
+          "path": "src/config/model.rs",
+          "line": 43,
+          "note": "update.version_check defaults to true"
+        },
+        {
+          "kind": "file",
+          "path": "src/config/model.rs",
+          "line": 44,
+          "note": "update.manifest_check defaults to true"
+        },
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 25,
+          "note": "STABLE_UPDATE_MANIFEST_URL"
+        },
+        {
+          "kind": "file",
+          "path": "src/detect/manifest_update.rs",
+          "line": 16,
+          "note": "DEFAULT_CATALOG_URL"
+        }
+      ],
+      "static_verification": "not_applicable",
+      "dynamic_verification": "verified",
+      "dynamic_note": "original-background-contacts-herdr-dev: held; hardened-no-background-egress: held",
+      "feature_impact": "No update notices or release notes; agent-detection rules are those built into this binary.",
+      "alternative": "Upstream users can already set [update] version_check = false and manifest_check = false; this build enforces it regardless of config."
+    },
+    {
+      "id": "OG-OFF-02",
+      "title": "Self-update refused",
+      "policy": "auto-update-and-remote-configuration",
+      "status": "applied",
+      "reason": "`herdr update` (and `herdr update channel set`) downloads an upstream binary and replaces the running one; on Windows it runs a bundled PowerShell installer with -ExecutionPolicy Bypass. That would silently swap this reviewed build for an unreviewed one.",
+      "patches": [
+        "patches/offline/0003-og-off-02-self-update.patch"
+      ],
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 2109,
+          "note": "self_update"
+        },
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 645,
+          "note": "curl download of the release asset"
+        },
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 756,
+          "note": "Windows: powershell -ExecutionPolicy Bypass installer"
+        },
+        {
+          "kind": "file",
+          "path": "src/cli.rs",
+          "line": 219,
+          "note": "channel set calls self_update"
+        },
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 336,
+          "note": "fetch_json_manifest (shared by update checks)"
+        },
+        {
+          "kind": "file",
+          "path": "src/update.rs",
+          "line": 579,
+          "note": "check_homebrew_latest"
+        }
+      ],
+      "static_verification": "verified",
+      "dynamic_verification": "verified",
+      "dynamic_note": "original-update-contacts-herdr-dev: held; hardened-update-no-egress: held; hardened-update-refuses: held",
+      "feature_impact": "The binary cannot update itself.",
+      "alternative": "Replace the file with a newer reviewed build (see SHA256SUMS of that build)."
+    },
+    {
+      "id": "OG-OFF-03",
+      "title": "Agent-detection manifest downloads refused",
+      "policy": "auto-update-and-remote-configuration",
+      "status": "applied",
+      "reason": "The manual command `herdr server update-agent-manifests` reaches the same download path as the background refresh.",
+      "patches": [
+        "patches/offline/0004-og-off-03-agent-manifests.patch"
+      ],
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/detect/manifest_update.rs",
+          "line": 235,
+          "note": "check_and_update"
+        },
+        {
+          "kind": "file",
+          "path": "src/detect/manifest_update.rs",
+          "line": 509,
+          "note": "fetch_text via curl, overridable by HERDR_AGENT_DETECTION_MANIFEST_CATALOG_URL"
+        },
+        {
+          "kind": "file",
+          "path": "src/cli/server.rs",
+          "line": 108,
+          "note": "manual command"
+        }
+      ],
+      "static_verification": "verified",
+      "dynamic_verification": "verified",
+      "dynamic_note": "original-manifests-contacts-herdr-dev: held; hardened-manifests-no-egress: held; hardened-manifests-refuses: held",
+      "feature_impact": "New agents or changed agent UIs released after 0.9.5 may be detected less accurately.",
+      "alternative": "A newer reviewed build ships newer built-in manifests."
+    },
+    {
+      "id": "OG-OFF-04",
+      "title": "Remote attach does not download release binaries",
+      "policy": "runtime-code-download",
+      "status": "not_verified",
+      "reason": "When the remote host lacks a matching herdr and differs in platform, remote attach downloads a release binary listed in herdr.dev/latest.json (SHA-256 check is optional in the code) and installs it on that host over SSH.",
+      "patches": [
+        "patches/offline/0005-og-off-04-remote-asset-download.patch"
+      ],
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/remote/attach.rs",
+          "line": 1459,
+          "note": "Windows remote install downloads when no override package"
+        },
+        {
+          "kind": "file",
+          "path": "src/remote/attach.rs",
+          "line": 2446,
+          "note": "download_release_asset"
+        },
+        {
+          "kind": "file",
+          "path": "src/remote/attach.rs",
+          "line": 2517,
+          "note": "remote_release_asset fetches the manifest"
+        }
+      ],
+      "static_verification": "verified",
+      "dynamic_verification": "not_verified",
+      "dynamic_note": "no dynamic scenario covers this item",
+      "feature_impact": "Remote hosts need herdr installed in advance (or HERDR_REMOTE_BINARY pointing at a local file). Same-platform remotes are still seeded from the local binary as upstream does.",
+      "alternative": "Copy this reviewed build to the remote host."
+    },
+    {
+      "id": "OG-OFF-05",
+      "title": "Plugin install/update from GitHub refused",
+      "policy": "runtime-code-download",
+      "status": "applied",
+      "reason": "`herdr plugin install owner/repo` clones a GitHub repository and the plugin then runs code inside herdr. Downloading code at run time is outside the Offline profile.",
+      "patches": [
+        "patches/offline/0006-og-off-05-github-plugin-install.patch"
+      ],
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/cli/plugin.rs",
+          "line": 197,
+          "note": "plugin_install"
+        },
+        {
+          "kind": "file",
+          "path": "src/cli/plugin.rs",
+          "line": 224,
+          "note": "plugin_update"
+        },
+        {
+          "kind": "file",
+          "path": "src/cli/plugin.rs",
+          "line": 1095,
+          "note": "run_git: fetch from github.com"
+        }
+      ],
+      "static_verification": "verified",
+      "dynamic_verification": "verified",
+      "dynamic_note": "original-plugin-uses-git: held; hardened-plugin-no-egress: held; hardened-plugin-refuses: held",
+      "feature_impact": "No installing or updating plugins from GitHub by name.",
+      "alternative": "Review a plugin checkout yourself and use `herdr plugin link \u003cpath\u003e`."
+    },
+    {
+      "id": "OG-OFF-N1",
+      "title": "Telemetry and crash reporting",
+      "policy": "telemetry",
+      "status": "not_applied",
+      "reason": "Nothing to remove: no telemetry or crash-reporting code was found in herdr, no SDK symbols are linked, and the binary contains no HTTP/TLS client. The vendored Ghostty tree includes Sentry/Breakpad packages, but they are lazy Zig dependencies the lib-vt build never requests: the build succeeds with the network disabled and without them fetched.",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "vendor/libghostty-vt/build.zig.zon",
+          "note": "sentry and breakpad declared lazy in pkg/*/build.zig.zon"
+        }
+      ],
+      "static_verification": "not_applicable",
+      "dynamic_verification": "not_applicable"
+    },
+    {
+      "id": "OG-OFF-N2",
+      "title": "SSH remote attach",
+      "policy": "remote-access",
+      "status": "not_applied",
+      "reason": "Core feature, started only by the user with an explicit host (`--remote`). It connects only to that host, which may be on an internal network.",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "src/remote/attach.rs",
+          "line": 758,
+          "note": "ssh to the user-supplied target"
+        }
+      ],
+      "static_verification": "not_applicable",
+      "dynamic_verification": "not_applicable"
+    },
+    {
+      "id": "OG-OFF-N3",
+      "title": "Local IPC sockets",
+      "policy": "local-ipc",
+      "status": "not_applied",
+      "reason": "The client/server split and the CLI API depend on two local endpoints in the user's config directory (unix-domain sockets on Linux, named pipes on Windows); no TCP/UDP listener exists (observed).",
+      "static_verification": "not_applicable",
+      "dynamic_verification": "not_applicable"
+    },
+    {
+      "id": "OG-OFF-N4",
+      "title": "Agent integrations write into other tools' config files",
+      "policy": "file-system-access",
+      "status": "not_applied",
+      "reason": "`herdr integration install` edits hook configuration of Claude Code, Codex and others. It runs only when the user asks and writes local files; documented, not changed.",
+      "static_verification": "not_applicable",
+      "dynamic_verification": "not_applicable"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "original-background-contacts-herdr-dev",
+      "subject": "original",
+      "environment": "ubuntu-22.04",
+      "describe": "control: the upstream build contacts herdr.dev on its own at startup",
+      "status": "held",
+      "matching_attempts": 2,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T07:37:20.522245Z",
+          "note": "[startup] curl https://herdr.dev/agent-detection/index.toml"
+        },
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T07:37:20.522750Z",
+          "note": "[startup] curl https://herdr.dev/latest.json"
+        }
+      ]
+    },
+    {
+      "id": "original-update-contacts-herdr-dev",
+      "subject": "original",
+      "environment": "ubuntu-22.04",
+      "describe": "control: upstream `herdr update` fetches the release manifest",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T07:38:10.617950Z",
+          "note": "[cmd-update] curl https://herdr.dev/latest.json"
+        }
+      ]
+    },
+    {
+      "id": "original-manifests-contacts-herdr-dev",
+      "subject": "original",
+      "environment": "ubuntu-22.04",
+      "describe": "control: upstream manifest update fetches the catalog",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T07:38:10.636303Z",
+          "note": "[cmd-manifests] curl https://herdr.dev/agent-detection/index.toml"
+        }
+      ]
+    },
+    {
+      "id": "original-plugin-uses-git",
+      "subject": "original",
+      "environment": "ubuntu-22.04",
+      "describe": "control: upstream plugin install runs a networked git command",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+          "ref": "2026-12-19T07:38:10.702114Z",
+          "note": "[cmd-plugin] git git fetch (remote configured in repository)"
+        }
+      ]
+    },
+    {
+      "id": "workload-traffic-observed",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "control: traffic from a shell in a pane is seen and attributed to the workload, not to herdr",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/ubuntu-22.04/hardened/egress-attempts.jsonl",
+          "ref": "2026-12-19T07:39:01.587346Z",
+          "note": "[workload] curl https://workload-probe.openguard.invalid/"
+        }
+      ]
+    },
+    {
+      "id": "workload-traffic-observed",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "control: traffic from a shell in a pane is seen and attributed to the workload, not to herdr",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/rhel-8.10/hardened/egress-attempts.jsonl",
+          "ref": "2026-12-19T07:40:00.794461Z",
+          "note": "[workload] curl https://workload-probe.openguard.invalid/"
+        }
+      ]
+    },
+    {
+      "id": "workload-traffic-observed",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "control: traffic from a shell in a pane is seen and attributed to the workload, not to herdr",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "event",
+          "path": "stages/observe/debian-12/hardened/egress-attempts.jsonl",
+          "ref": "2026-12-19T07:40:58.464641Z",
+          "note": "[workload] curl https://workload-probe.openguard.invalid/"
+        }
+      ]
+    },
+    {
+      "id": "hardened-no-background-egress",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "no egress attempt by herdr itself without an explicit network command",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-no-background-egress",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "no egress attempt by herdr itself without an explicit network command",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-no-background-egress",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "no egress attempt by herdr itself without an explicit network command",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-no-egress",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "`herdr update` makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-no-egress",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "`herdr update` makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-no-egress",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "`herdr update` makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-update-refuses",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "`herdr update` explains that self-update is disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/ubuntu-22.04/hardened/steps/cmd_update.out|.err",
+          "note": "self-update is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-update-refuses",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "`herdr update` explains that self-update is disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rhel-8.10/hardened/steps/cmd_update.out|.err",
+          "note": "self-update is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-update-refuses",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "`herdr update` explains that self-update is disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/debian-12/hardened/steps/cmd_update.out|.err",
+          "note": "self-update is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-manifests-no-egress",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "manifest update makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-manifests-no-egress",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "manifest update makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-manifests-no-egress",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "manifest update makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-manifests-refuses",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "manifest update explains that downloads are disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/ubuntu-22.04/hardened/steps/cmd_manifests.out|.err",
+          "note": "failed to update agent detection manifests: downloading agent-detection manifests is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-manifests-refuses",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "manifest update explains that downloads are disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rhel-8.10/hardened/steps/cmd_manifests.out|.err",
+          "note": "failed to update agent detection manifests: downloading agent-detection manifests is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-manifests-refuses",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "manifest update explains that downloads are disabled",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/debian-12/hardened/steps/cmd_manifests.out|.err",
+          "note": "failed to update agent detection manifests: downloading agent-detection manifests is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-plugin-no-egress",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "plugin install from GitHub makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-plugin-no-egress",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "plugin install from GitHub makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-plugin-no-egress",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "plugin install from GitHub makes no network attempt",
+      "status": "held",
+      "matching_attempts": 0
+    },
+    {
+      "id": "hardened-plugin-refuses",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "plugin install explains the local alternative",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/ubuntu-22.04/hardened/steps/cmd_plugin.out|.err",
+          "note": "installing plugins from GitHub is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project); use `herdr plugin link \u003cpath\u003e` for a local plugin checkout"
+        }
+      ]
+    },
+    {
+      "id": "hardened-plugin-refuses",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "plugin install explains the local alternative",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rhel-8.10/hardened/steps/cmd_plugin.out|.err",
+          "note": "installing plugins from GitHub is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project); use `herdr plugin link \u003cpath\u003e` for a local plugin checkout"
+        }
+      ]
+    },
+    {
+      "id": "hardened-plugin-refuses",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "plugin install explains the local alternative",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/debian-12/hardened/steps/cmd_plugin.out|.err",
+          "note": "installing plugins from GitHub is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr project); use `herdr plugin link \u003cpath\u003e` for a local plugin checkout"
+        }
+      ]
+    },
+    {
+      "id": "hardened-version-notice",
+      "subject": "hardened",
+      "environment": "ubuntu-22.04",
+      "describe": "`--version` identifies the build as unofficial",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/ubuntu-22.04/hardened/steps/cmd_version.out|.err",
+          "note": "herdr 0.9.5\nOpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-version-notice",
+      "subject": "hardened",
+      "environment": "rhel-8.10",
+      "describe": "`--version` identifies the build as unofficial",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/rhel-8.10/hardened/steps/cmd_version.out|.err",
+          "note": "herdr 0.9.5\nOpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    },
+    {
+      "id": "hardened-version-notice",
+      "subject": "hardened",
+      "environment": "debian-12",
+      "describe": "`--version` identifies the build as unofficial",
+      "status": "held",
+      "matching_attempts": 1,
+      "evidence": [
+        {
+          "kind": "log",
+          "path": "stages/observe/debian-12/hardened/steps/cmd_version.out|.err",
+          "note": "herdr 0.9.5\nOpenGuard Offline build of herdr (unofficial; not published by the Herdr project)"
+        }
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "aspect": "File",
+      "original": "upstream release, 27900752 bytes, sha256 17d7536f2da50859…",
+      "hardened": "OpenGuard build, 27630128 bytes, sha256 038cd8a18f76ceb8…",
+      "changed": true
+    },
+    {
+      "aspect": "Own egress attempts — startup",
+      "original": "curl https://herdr.dev/agent-detection/index.toml ×1; curl https://herdr.dev/latest.json ×1",
+      "hardened": "none",
+      "changed": true
+    },
+    {
+      "aspect": "Own egress attempts — idle",
+      "original": "none",
+      "hardened": "none",
+      "changed": false
+    },
+    {
+      "aspect": "Own egress attempts — functional",
+      "original": "none",
+      "hardened": "none",
+      "changed": false
+    },
+    {
+      "aspect": "Own egress attempts — workload",
+      "original": "none",
+      "hardened": "none",
+      "changed": false
+    },
+    {
+      "aspect": "Own egress attempts — cmd-update",
+      "original": "curl https://herdr.dev/latest.json ×1",
+      "hardened": "none",
+      "changed": true
+    },
+    {
+      "aspect": "Own egress attempts — cmd-manifests",
+      "original": "curl https://herdr.dev/agent-detection/index.toml ×1",
+      "hardened": "none",
+      "changed": true
+    },
+    {
+      "aspect": "Own egress attempts — cmd-plugin",
+      "original": "git git fetch (remote configured in repository) ×1",
+      "hardened": "none",
+      "changed": true
+    },
+    {
+      "aspect": "Own egress attempts — cmd-version",
+      "original": "none",
+      "hardened": "none",
+      "changed": false
+    },
+    {
+      "aspect": "Own egress attempts — shutdown",
+      "original": "none",
+      "hardened": "none",
+      "changed": false
+    },
+    {
+      "aspect": "Workload (pane) egress attempts",
+      "original": "curl https://workload-probe.openguard.invalid/ ×1",
+      "hardened": "curl https://workload-probe.openguard.invalid/ ×1",
+      "changed": false
+    },
+    {
+      "aspect": "Direct IP sockets opened by the program",
+      "original": "0",
+      "hardened": "0",
+      "changed": false
+    },
+    {
+      "aspect": "IP listeners",
+      "original": "0",
+      "hardened": "0",
+      "changed": false
+    },
+    {
+      "aspect": "Local IPC endpoints (unix sockets / named pipes)",
+      "original": "2",
+      "hardened": "2",
+      "changed": false
+    },
+    {
+      "aspect": "DNS lookups by the program",
+      "original": "0",
+      "hardened": "0",
+      "changed": false
+    },
+    {
+      "aspect": "Functional checks",
+      "original": "8 passed, 0 failed",
+      "hardened": "8 passed, 0 failed",
+      "changed": false
+    },
+    {
+      "aspect": "Server peak memory after idle (kB)",
+      "original": "14020",
+      "hardened": "13820",
+      "changed": true
+    },
+    {
+      "aspect": "Files written in fresh HOME",
+      "original": "6",
+      "hardened": "5",
+      "changed": true
+    },
+    {
+      "aspect": "Command cmd_update (exit code, first line)",
+      "original": "exit 1: checking stable channel for updates...",
+      "hardened": "exit 1: self-update is disabled in this OpenGuard Offline build of herdr (unofficial; not published by the Herdr proje…",
+      "changed": true
+    },
+    {
+      "aspect": "Command cmd_manifests (exit code, first line)",
+      "original": "exit 1: openguard-observer: curl blocked (network disabled in analysis sandbox)",
+      "hardened": "exit 1: failed to update agent detection manifests: downloading agent-detection manifests is disabled in this OpenGuar…",
+      "changed": true
+    },
+    {
+      "aspect": "Command cmd_plugin (exit code, first line)",
+      "original": "exit 1: git failed with status exit status: 128: openguard-observer: git fetch blocked (network disabled in analysis s…",
+      "hardened": "exit 1: installing plugins from GitHub is disabled in this OpenGuard Offline build of herdr (unofficial; not published…",
+      "changed": true
+    },
+    {
+      "aspect": "Command cmd_version (exit code, first line)",
+      "original": "exit 0: herdr 0.9.5",
+      "hardened": "exit 0: herdr 0.9.5",
+      "changed": false
+    },
+    {
+      "aspect": "URL hosts embedded in binary",
+      "original": "dbus.freedesktop.org, formulae.brew.sh, github.com, herdr.dev, json-schema.org, sw.kovidgoyal.net, www.freedesktop.org",
+      "hardened": "dbus.freedesktop.org, github.com, herdr.dev, json-schema.org, sw.kovidgoyal.net, www.freedesktop.org",
+      "changed": true
+    },
+    {
+      "aspect": "Telemetry SDK symbols",
+      "original": "0",
+      "hardened": "0",
+      "changed": false
+    }
+  ],
+  "checks": [
+    {
+      "id": "provenance.tag",
+      "area": "provenance",
+      "subject": "source",
+      "title": "Upstream tag does not resolve to the pinned commit",
+      "result": "not_detected",
+      "required": true,
+      "summary": "v0.9.5 -\u003e 2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01"
+    },
+    {
+      "id": "provenance.commit",
+      "area": "provenance",
+      "subject": "source",
+      "title": "Checked-out commit differs from the pinned commit",
+      "result": "not_detected",
+      "required": true,
+      "summary": "HEAD = 2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01"
+    },
+    {
+      "id": "provenance.tag_signature",
+      "area": "provenance",
+      "subject": "source",
+      "title": "Upstream tag carries no signature",
+      "result": "detected",
+      "severity": "low",
+      "required": false,
+      "findings": [
+        {
+          "id": "provenance.tag.unsigned",
+          "title": "Release tag v0.9.5 is not signed",
+          "severity": "low",
+          "basis": "static",
+          "recommendation": "Provenance rests on the pinned commit id and the asset digest recorded in the recipe, not on a signature.",
+          "patched": false,
+          "residual_risk": "A compromised upstream account could publish a different commit under a new tag; the commit pin protects this recipe but not future versions."
+        }
+      ]
+    },
+    {
+      "id": "provenance.release_asset",
+      "area": "provenance",
+      "subject": "original",
+      "title": "Release asset digest differs from the pinned SHA-256",
+      "result": "not_detected",
+      "required": true,
+      "summary": "herdr-linux-aarch64 sha256 17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c"
+    },
+    {
+      "id": "provenance.asset_signature",
+      "area": "provenance",
+      "subject": "original",
+      "title": "Detached signature / build attestation for the release asset",
+      "result": "not_verified",
+      "required": false,
+      "summary": "No signature material is checked by this engine version; the digest is verified against the recipe pin only.",
+      "limits": [
+        "GitHub artifact attestations and Sigstore bundles are not yet supported (roadmap v0.3)."
+      ]
+    },
+    {
+      "id": "network.endpoints_in_source",
+      "area": "network",
+      "subject": "source",
+      "title": "Hard-coded remote endpoints in product code",
+      "result": "detected",
+      "severity": "info",
+      "required": true,
+      "raw_outputs": [
+        "stages/analyze/raw/indicators-source.json"
+      ],
+      "findings": [
+        {
+          "id": "endpoint.cursor.com",
+          "title": "cursor.com referenced at 1 site(s)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/integration/config_edit.rs",
+              "line": 296,
+              "note": "https://cursor.com/docs/hooks"
+            }
+          ],
+          "recommendation": "A reference is not a connection: check the call sites and the dynamic results to see whether and when this host is contacted.",
+          "patched": false
+        },
+        {
+          "id": "endpoint.docs.qoder.com",
+          "title": "docs.qoder.com referenced at 1 site(s)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/integration/targets.rs",
+              "line": 944,
+              "note": "https://docs.qoder.com/zh/cli/hooks"
+            }
+          ],
+          "recommendation": "A reference is not a connection: check the call sites and the dynamic results to see whether and when this host is contacted.",
+          "patched": false
+        },
+        {
+          "id": "endpoint.en.wikipedia.org",
+          "title": "en.wikipedia.org referenced at 2 site(s)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/app/actions.rs",
+              "line": 2239,
+              "note": "https://en.wikipedia.org/wiki/Foo_(bar_(baz"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/actions.rs",
+              "line": 2241,
+              "note": "https://en.wikipedia.org/wiki/Foo_(bar_(baz"
+            }
+          ],
+          "recommendation": "A reference is not a connection: check the call sites and the dynamic results to see whether and when this host is contacted.",
+          "patched": false
+        },
+        {
+          "id": "endpoint.formulae.brew.sh",
+          "title": "formulae.brew.sh referenced at 1 site(s)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/update.rs",
+              "line": 27,
+              "note": "https://formulae.brew.sh/api/formula/herdr.json"
+            }
+          ],
+          "recommendation": "A reference is not a connection: check the call sites and the dynamic results to see whether and when this host is contacted.",
+          "patched": false
+        },
+        {
+          "id": "endpoint.github.com",
+          "title": "github.com referenced at 419 site(s)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "Cargo.toml",
+              "line": 8,
+              "note": "https://github.com/herdrdev/herdr"
+            },
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/Cargo.toml",
+              "line": 7,
+              "note": "https://github.com/herdrdev/herdr"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 5,
+              "note": "https://github.com/herdrdev/herdr/releases/tag/v0.9.2"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 7,
+              "note": "https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-linux-x86_64"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 8,
+              "note": "https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-linux-aarch64"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 9,
+              "note": "https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-macos-x86_64"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 10,
+              "note": "https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-macos-aarch64"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 11,
+              "note": "https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-windows-x86_64.zip"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 22,
+              "note": "https://github.com/herdrdev/herdr/releases/tag/v0.9.2"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 26,
+              "note": "https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-linux-x86_64"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 27,
+              "note": "https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-linux-aarch64"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 28,
+              "note": "https://github.com/herdrdev/herdr/releases/download/v0.9.3/herdr-macos-x86_64"
+            },
+            {
+              "kind": "note",
+              "note": "… 407 more in the raw output"
+            }
+          ],
+          "recommendation": "A reference is not a connection: check the call sites and the dynamic results to see whether and when this host is contacted.",
+          "patched": false
+        },
+        {
+          "id": "endpoint.herdr.dev",
+          "title": "herdr.dev referenced at 20 site(s)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "Cargo.toml",
+              "line": 9,
+              "note": "https://herdr.dev"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/install.ps1",
+              "line": 783,
+              "note": "https://herdr.dev/preview.json"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/install.ps1",
+              "line": 785,
+              "note": "https://herdr.dev/latest.json"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/install.sh",
+              "line": 5,
+              "note": "https://herdr.dev/latest.json"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/install.sh",
+              "line": 25,
+              "note": "https://herdr.dev/docs/how-to-work/#work-from-your-phone"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/install.sh",
+              "line": 146,
+              "note": "https://herdr.dev/docs/install/"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 41,
+              "note": "https://herdr.dev/docs/add-herdr-support/"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 303,
+              "note": "https://herdr.dev/docs/configuration/"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 408,
+              "note": "https://herdr.dev/docs/configuration/"
+            },
+            {
+              "kind": "file",
+              "path": "distribution/latest.json",
+              "line": 606,
+              "note": "https://herdr.dev/docs/configuration/"
+            },
+            {
+              "kind": "file",
+              "path": "nix/package.nix",
+              "line": 86,
+              "note": "https://herdr.dev"
+            },
+            {
+              "kind": "file",
+              "path": "scripts/changelog.py",
+              "line": 14,
+              "note": "https://herdr.dev/latest.json"
+            },
+            {
+              "kind": "note",
+              "note": "… 8 more in the raw output"
+            }
+          ],
+          "recommendation": "A reference is not a connection: check the call sites and the dynamic results to see whether and when this host is contacted.",
+          "patched": false
+        },
+        {
+          "id": "endpoint.schemas.microsoft.com",
+          "title": "schemas.microsoft.com referenced at 1 site(s)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/package_windows_conpty.py",
+              "line": 197,
+              "note": "http://schemas.microsoft.com/packaging/2011/08/nuspec.xsd"
+            }
+          ],
+          "recommendation": "A reference is not a connection: check the call sites and the dynamic results to see whether and when this host is contacted.",
+          "patched": false
+        },
+        {
+          "id": "endpoint.vt100.net",
+          "title": "vt100.net referenced at 2 site(s)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/src/bindings.rs",
+              "line": 4778,
+              "note": "https://vt100.net/dec/ek-vt3xx-tp-002.pdf"
+            },
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/src/bindings.rs",
+              "line": 4781,
+              "note": "https://vt100.net/dec/ek-vt3xx-tp-002.pdf"
+            }
+          ],
+          "recommendation": "A reference is not a connection: check the call sites and the dynamic results to see whether and when this host is contacted.",
+          "patched": false
+        },
+        {
+          "id": "endpoint.www.apache.org",
+          "title": "www.apache.org referenced at 2 site(s)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "LICENSE",
+              "line": 3,
+              "note": "http://www.apache.org/licenses/"
+            },
+            {
+              "kind": "file",
+              "path": "LICENSE",
+              "line": 195,
+              "note": "http://www.apache.org/licenses/LICENSE-2.0"
+            }
+          ],
+          "recommendation": "A reference is not a connection: check the call sites and the dynamic results to see whether and when this host is contacted.",
+          "patched": false
+        },
+        {
+          "id": "endpoint.www.w3.org",
+          "title": "www.w3.org referenced at 2 site(s)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/src/bindings.rs",
+              "line": 555,
+              "note": "https://www.w3.org/TR/WCAG20/#relativeluminancedef"
+            },
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/src/bindings.rs",
+              "line": 4661,
+              "note": "https://www.w3.org/TR/uievents-code"
+            }
+          ],
+          "recommendation": "A reference is not a connection: check the call sites and the dynamic results to see whether and when this host is contacted.",
+          "patched": false
+        },
+        {
+          "id": "endpoint.ziglang.org",
+          "title": "ziglang.org referenced at 1 site(s)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/build.rs",
+              "line": 106,
+              "note": "https://ziglang.org/download/"
+            }
+          ],
+          "recommendation": "A reference is not a connection: check the call sites and the dynamic results to see whether and when this host is contacted.",
+          "patched": false
+        },
+        {
+          "id": "endpoint.vendored",
+          "title": "105 distinct hosts referenced in vendored third-party code (build manifests, comments, licences)",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/issue-triage.yml",
+              "line": 7,
+              "note": "https://github.com/ghostty-org/ghostty/discussions/6937"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/issue-triage.yml",
+              "line": 7,
+              "note": "https://ghostty.org/docs/help#common-issues-and-solutions"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/issue-triage.yml",
+              "line": 7,
+              "note": "https://github.com/ghostty-org/ghostty/discussions?discussions_q="
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/issue-triage.yml",
+              "line": 7,
+              "note": "https://github.com/ghostty-org/ghostty/issues?q=sort%3Areactions-desc"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/issue-triage.yml",
+              "line": 25,
+              "note": "https://docs.asciinema.org/getting-started/"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/issue-triage.yml",
+              "line": 27,
+              "note": "https://github.com/ghostty-org/ghostty?tab=readme-ov-file#crash-reports"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/issue-triage.yml",
+              "line": 152,
+              "note": "https://github.com/ghostty-org/ghostty/discussions?discussions_q="
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/issue-triage.yml",
+              "line": 152,
+              "note": "https://github.com/ghostty-org/ghostty/issues?q=sort%3Areactions-desc"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/vouch-request.yml",
+              "line": 6,
+              "note": "https://github.com/ghostty-org/ghostty/blob/main/CONTRIBUTING.md"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/vouch-request.yml",
+              "line": 6,
+              "note": "https://github.com/ghostty-org/ghostty/blob/main/AI_POLICY.md"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/vouch-request.yml",
+              "line": 32,
+              "note": "https://github.com/ghostty-org/ghostty/blob/main/CONTRIBUTING.md"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/DISCUSSION_TEMPLATE/vouch-request.yml",
+              "line": 37,
+              "note": "https://github.com/ghostty-org/ghostty/blob/main/AI_POLICY.md"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/issue-unvouched-message",
+              "line": 3,
+              "note": "https://github.com/ghostty-org/ghostty/blob/main/CONTRIBUTING.md"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/scripts/ghostty-tip",
+              "line": 10,
+              "note": "https://tip.files.ghostty.org/($commit)/ghostty-macos-universal.zip"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/.github/workflows/publish-tag.yml",
+              "line": 46,
+              "note": "https://release.files.ghostty.org/$"
+            },
+            {
+              "kind": "note",
+              "note": "… 782 more in the raw output"
+            }
+          ],
+          "recommendation": "Vendored references matter only if that code is compiled in and reachable; the binary string check and dynamic results show what is.",
+          "patched": false
+        }
+      ],
+      "summary": "11 distinct hosts in first-party product code, 105 in vendored code; 22 URL occurrences in tests and 406 in docs not counted; reserved example domains ignored"
+    },
+    {
+      "id": "network.endpoint_overrides",
+      "area": "network",
+      "subject": "source",
+      "title": "Endpoints that environment variables can redirect",
+      "result": "detected",
+      "severity": "info",
+      "required": false,
+      "raw_outputs": [
+        "stages/analyze/raw/indicators-source.json"
+      ],
+      "findings": [
+        {
+          "id": "env-endpoint-override",
+          "title": "2 environment variable name constant(s) for URLs/endpoints",
+          "severity": "info",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/detect/manifest_update.rs",
+              "line": 17,
+              "note": "const CATALOG_URL_ENV: \u0026str = \"HERDR_AGENT_DETECTION_MANIFEST_CATALOG_URL\";"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/macos/bootstrap.rs",
+              "line": 7,
+              "note": "const SERVER_CONTEXT_ENV: \u0026str = \"HERDR_MACOS_SERVER_CONTEXT\";"
+            }
+          ],
+          "recommendation": "Anyone who controls the process environment can point these features elsewhere; the Offline build must not depend on the variable being unset.",
+          "patched": false
+        }
+      ]
+    },
+    {
+      "id": "data.telemetry_keywords",
+      "area": "data",
+      "subject": "source",
+      "title": "Telemetry / crash-reporting SDK names in code",
+      "result": "detected",
+      "severity": "info",
+      "required": false,
+      "raw_outputs": [
+        "stages/analyze/raw/indicators-source.json"
+      ],
+      "findings": [
+        {
+          "id": "telemetry.keywords",
+          "title": "157 line(s) mention telemetry/crash-reporting terms",
+          "severity": "info",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/build.zig.zon",
+              "line": 86,
+              "note": ".sentry = .{ .path = \"./pkg/sentry\", .lazy = true },"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/build.zig.zon.json",
+              "line": 13,
+              "note": "\"name\": \"breakpad\","
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/build.zig.zon.json",
+              "line": 14,
+              "note": "\"url\": \"https://deps.files.ghostty.org/breakpad-b99f444ba5f6b98cac261cbb391d8766b34a5918.tar.gz\","
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/build.zig.zon.json",
+              "line": 108,
+              "note": "\"name\": \"sentry\","
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/build.zig.zon.json",
+              "line": 109,
+              "note": "\"url\": \"https://deps.files.ghostty.org/sentry-1220446be831adcca918167647c06c7b825849fa3fba5f22da394667974537a9c77e.tar.gz\","
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/build.zig.zon.nix",
+              "line": 121,
+              "note": "name = \"breakpad\";"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/build.zig.zon.nix",
+              "line": 122,
+              "note": "url = \"https://deps.files.ghostty.org/breakpad-b99f444ba5f6b98cac261cbb391d8766b34a5918.tar.gz\";"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/build.zig.zon.nix",
+              "line": 292,
+              "note": "name = \"sentry\";"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/build.zig.zon.nix",
+              "line": 293,
+              "note": "url = \"https://deps.files.ghostty.org/sentry-1220446be831adcca918167647c06c7b825849fa3fba5f22da394667974537a9c77e.tar.gz\";"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/breakpad/build.zig",
+              "line": 8,
+              "note": ".name = \"breakpad\","
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/breakpad/build.zig",
+              "line": 25,
+              "note": "if (b.lazyDependency(\"breakpad\", .{})) |upstream| {"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/breakpad/build.zig.zon",
+              "line": 2,
+              "note": ".name = .breakpad,"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/breakpad/build.zig.zon",
+              "line": 7,
+              "note": ".breakpad = .{"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/breakpad/build.zig.zon",
+              "line": 8,
+              "note": ".url = \"https://deps.files.ghostty.org/breakpad-b99f444ba5f6b98cac261cbb391d8766b34a5918.tar.gz\","
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/sentry/build.zig",
+              "line": 9,
+              "note": "const module = b.addModule(\"sentry\", .{"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/sentry/build.zig",
+              "line": 16,
+              "note": ".name = \"sentry\","
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/sentry/build.zig",
+              "line": 41,
+              "note": ".crashpad =\u003e try flags.append(b.allocator, \"-DSENTRY_BACKEND_CRASHPAD\"),"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/sentry/build.zig",
+              "line": 42,
+              "note": ".breakpad =\u003e try flags.append(b.allocator, \"-DSENTRY_BACKEND_BREAKPAD\"),"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/sentry/build.zig",
+              "line": 47,
+              "note": "if (b.lazyDependency(\"sentry\", .{})) |upstream| {"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/sentry/build.zig",
+              "line": 156,
+              "note": ".crashpad =\u003e lib.root_module.addCSourceFiles(.{"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/sentry/build.zig",
+              "line": 164,
+              "note": ".breakpad =\u003e {"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/sentry/build.zig",
+              "line": 173,
+              "note": "if (b.lazyDependency(\"breakpad\", .{"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/sentry/build.zig",
+              "line": 177,
+              "note": "lib.root_module.linkLibrary(breakpad_dep.artifact(\"breakpad\"));"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/sentry/build.zig",
+              "line": 179,
+              "note": "// We need to add this because Sentry includes some breakpad"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/libghostty-vt/pkg/sentry/build.zig",
+              "line": 242,
+              "note": "pub const Backend = enum { crashpad, breakpad, inproc, none };"
+            },
+            {
+              "kind": "note",
+              "note": "… 132 more in the raw output"
+            }
+          ],
+          "recommendation": "Keyword hits are leads, not proof; the binary symbol check shows what was actually linked.",
+          "patched": false
+        }
+      ]
+    },
+    {
+      "id": "static.secrets",
+      "area": "static",
+      "subject": "source",
+      "title": "High-signal credential patterns",
+      "result": "not_detected",
+      "required": true,
+      "raw_outputs": [
+        "stages/analyze/raw/indicators-source.json"
+      ],
+      "limits": [
+        "Pattern set: private keys, AWS, GitHub, Slack, Google API, Stripe live, Anthropic and OpenAI key formats. Generic high-entropy strings are not checked."
+      ]
+    },
+    {
+      "id": "static.semgrep",
+      "area": "static",
+      "subject": "source",
+      "title": "Code patterns: network tools, shells, privilege, clipboard, env secrets, dynamic loading",
+      "result": "detected",
+      "severity": "low",
+      "required": true,
+      "tool": {
+        "name": "semgrep",
+        "version": "1.189.0",
+        "image": "semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40"
+      },
+      "conditions": {
+        "metrics": "off",
+        "network": "none",
+        "rules": "rules/semgrep (local only)"
+      },
+      "raw_outputs": [
+        "stages/analyze/raw/semgrep-source.json"
+      ],
+      "findings": [
+        {
+          "id": "og.data.clipboard",
+          "title": "og.data.clipboard: 13 site(s) in product code, 1 in test code",
+          "severity": "info",
+          "category": "data",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 925,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 1811,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 1942,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 1943,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2069,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2121,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2122,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/macos.rs",
+              "line": 653,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 3769,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4584,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4614,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4870,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/sound.rs",
+              "line": 182,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows/config_backup/tests.rs",
+              "line": 31,
+              "note": "[test] requires login"
+            }
+          ],
+          "recommendation": "Accesses the clipboard (\"powershell.exe\").",
+          "patched": false
+        },
+        {
+          "id": "og.data.env-read",
+          "title": "og.data.env-read: 12 site(s) in product code, 0 in test code",
+          "severity": "info",
+          "category": "data",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/build.rs",
+              "line": 58,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/build.rs",
+              "line": 85,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/build.rs",
+              "line": 93,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/client/handshake.rs",
+              "line": 36,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/client/handshake.rs",
+              "line": 40,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/client/image_files.rs",
+              "line": 73,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/manifest_update.rs",
+              "line": 502,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/manifest_update.rs",
+              "line": 679,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/manifest_update.rs",
+              "line": 749,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/manifest_update.rs",
+              "line": 818,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 261,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/worktree.rs",
+              "line": 57,
+              "note": "requires login"
+            }
+          ],
+          "recommendation": "Reads environment variable key.",
+          "patched": false
+        },
+        {
+          "id": "og.network.git-subprocess",
+          "title": "og.network.git-subprocess: 16 site(s) in product code, 1 in test code",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/app/api.rs",
+              "line": 1410,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/worktrees.rs",
+              "line": 610,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/worktrees.rs",
+              "line": 962,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/worktrees.rs",
+              "line": 986,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/git_refresh.rs",
+              "line": 299,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/cli/plugin.rs",
+              "line": 1096,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/cli/plugin.rs",
+              "line": 1112,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/server/notifications.rs",
+              "line": 75,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/discovery.rs",
+              "line": 296,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/discovery.rs",
+              "line": 622,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/discovery.rs",
+              "line": 807,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/status.rs",
+              "line": 323,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/status.rs",
+              "line": 633,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/worktree.rs",
+              "line": 155,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/worktree.rs",
+              "line": 583,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/worktree.rs",
+              "line": 999,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/test_support.rs",
+              "line": 101,
+              "note": "[test] requires login"
+            }
+          ],
+          "recommendation": "Starts git; clone/fetch/pull/push reach the network, other subcommands are local.",
+          "patched": false
+        },
+        {
+          "id": "og.network.subprocess-tool",
+          "title": "og.network.subprocess-tool: 6 site(s) in product code, 0 in test code",
+          "severity": "low",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/noninteractive_process.rs",
+              "line": 11,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 714,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 758,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 838,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 844,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 3050,
+              "note": "requires login"
+            }
+          ],
+          "recommendation": "Starts a network-capable program (\"ssh\"); outbound connections may leave through it.",
+          "patched": false
+        },
+        {
+          "id": "og.supply.ps-download-exec",
+          "title": "og.supply.ps-download-exec: 5 site(s) in product code, 0 in test code",
+          "severity": "low",
+          "category": "supply_chain",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/windows_install_conpty_package_test.ps1",
+              "line": 12,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "scripts/windows_install_conpty_package_test.ps1",
+              "line": 12,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "scripts/windows_install_conpty_package_test.ps1",
+              "line": 37,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "scripts/windows_install_conpty_package_test.ps1",
+              "line": 37,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "scripts/windows_install_conpty_package_test.ps1",
+              "line": 184,
+              "note": "requires login"
+            }
+          ],
+          "recommendation": "PowerShell downloads content (Invoke-WebRequest / Invoke-RestMethod / DownloadFile).",
+          "patched": false
+        },
+        {
+          "id": "og.supply.ps-execution-policy-bypass",
+          "title": "og.supply.ps-execution-policy-bypass: 6 site(s) in product code, 2 in test code",
+          "severity": "info",
+          "category": "system",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/windows_arm64_installer_test.ps1",
+              "line": 25,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/command.rs",
+              "line": 15,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/command.rs",
+              "line": 45,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 1176,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/sound.rs",
+              "line": 188,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/update.rs",
+              "line": 758,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/tests.rs",
+              "line": 25,
+              "note": "[test] requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/tests.rs",
+              "line": 1267,
+              "note": "[test] requires login"
+            }
+          ],
+          "recommendation": "Runs PowerShell with -ExecutionPolicy Bypass.",
+          "patched": false
+        },
+        {
+          "id": "og.system.shell-exec",
+          "title": "og.system.shell-exec: 42 site(s) in product code, 5 in test code",
+          "severity": "info",
+          "category": "system",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/app/api.rs",
+              "line": 2346,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api.rs",
+              "line": 2380,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/plugins/runtime.rs",
+              "line": 372,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/plugins/runtime.rs",
+              "line": 396,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/plugins/runtime.rs",
+              "line": 422,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/mod.rs",
+              "line": 2034,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/mod.rs",
+              "line": 2068,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/mod.rs",
+              "line": 2119,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/config_edit.rs",
+              "line": 163,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/config_edit.rs",
+              "line": 164,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/config_edit.rs",
+              "line": 199,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/config_edit.rs",
+              "line": 200,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/opencode_config.rs",
+              "line": 297,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/pane.rs",
+              "line": 4513,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/pane.rs",
+              "line": 4589,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 925,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2043,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2054,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2249,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/macos.rs",
+              "line": 709,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/macos.rs",
+              "line": 1360,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/macos.rs",
+              "line": 1395,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 1105,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 1105,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 2252,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 2305,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 3765,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 3769,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 4127,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 4129,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 4616,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 5324,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 5328,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 5335,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/plugin_command.rs",
+              "line": 135,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4584,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4614,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4870,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/process.rs",
+              "line": 75,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/server/autodetect.rs",
+              "line": 482,
+              "note": "requires login"
+            },
+            {
+              "kind": "note",
+              "note": "… 7 more in the raw output"
+            }
+          ],
+          "recommendation": "Runs a command interpreter (\"powershell\").",
+          "patched": false
+        }
+      ],
+      "summary": "109 matches across 7 rules; 413 file(s) scanned",
+      "limits": [
+        "1 file(s) could not be fully parsed (first: Syntax error at line /src/src/client/notifications.rs:74:)"
+      ]
+    },
+    {
+      "id": "supply_chain.sbom",
+      "area": "supply_chain",
+      "subject": "source",
+      "title": "Software bill of materials (CycloneDX)",
+      "result": "not_applicable",
+      "required": true,
+      "tool": {
+        "name": "syft",
+        "version": "1.58.0",
+        "image": "anchore/syft@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03"
+      },
+      "conditions": {
+        "network": "none",
+        "update_check": "disabled"
+      },
+      "raw_outputs": [
+        "stages/analyze/raw/sbom-source.cdx.json"
+      ],
+      "summary": "421 components map[cargo:294 github:99 other:28]"
+    },
+    {
+      "id": "supply_chain.known_vulnerabilities",
+      "area": "supply_chain",
+      "subject": "source",
+      "title": "Known vulnerabilities in locked dependencies (OSV, offline database)",
+      "result": "detected",
+      "severity": "low",
+      "required": true,
+      "tool": {
+        "name": "osv-scanner",
+        "version": "2.8.0",
+        "image": "ghcr.io/google/osv-scanner@sha256:ac5adadd5ad1bedcb2b09b68f7955084237754dbcc2cb77220fdb05d3d71cb7e",
+        "db_version": "crates.io all.zip sha256:dada9a256290c9c1",
+        "db_updated": "2026-12-18T23:11:22Z (newest advisory); downloaded 2026-12-19T07:27:18Z"
+      },
+      "conditions": {
+        "lockfiles": "Cargo.lock",
+        "mode": "--offline --offline-vulnerabilities",
+        "network": "none"
+      },
+      "raw_outputs": [
+        "stages/analyze/raw/osv-source.json"
+      ],
+      "findings": [
+        {
+          "id": "RUSTSEC-2026-0190",
+          "title": "RUSTSEC-2026-0190 anyhow@1.0.102: Unsoundness in `Error::downcast_mut()`",
+          "severity": "info",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2026-0190"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "RUSTSEC-2025-0141",
+          "title": "RUSTSEC-2025-0141 bincode@2.0.1: Bincode is unmaintained",
+          "severity": "info",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2025-0141"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "RUSTSEC-2026-0253",
+          "title": "RUSTSEC-2026-0253 lru@0.16.3: Potential use-after-free due to lack of panic safety in `LruCache::pop()`",
+          "severity": "info",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2026-0253"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "RUSTSEC-2026-0097",
+          "title": "RUSTSEC-2026-0097 rand@0.8.5: Rand is unsound with a custom logger using `rand::rng()`",
+          "severity": "info",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2026-0097",
+              "note": "GHSA-cq8v-f236-94qc"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "GHSA-cq8v-f236-94qc",
+          "title": "GHSA-cq8v-f236-94qc rand@0.8.5: Rand is unsound with a custom logger using rand::rng()",
+          "severity": "low",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "GHSA-cq8v-f236-94qc",
+              "note": "RUSTSEC-2026-0097"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "RUSTSEC-2026-0486",
+          "title": "RUSTSEC-2026-0486 rustix@1.1.4: xattr functions mark unwritten bytes as initialized when given a zero-length buffer",
+          "severity": "info",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2026-0486",
+              "note": "GHSA-jh2m-fhpj-3vr7"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "RUSTSEC-2026-0649",
+          "title": "RUSTSEC-2026-0649 serde_json@1.0.151: Deserializing RawValue from Map skips JSON validation",
+          "severity": "unknown",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2026-0649"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "RUSTSEC-2026-0650",
+          "title": "RUSTSEC-2026-0650 serde_json@1.0.151: Parsing Value from untrusted input can overflow stack",
+          "severity": "unknown",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2026-0650"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "RUSTSEC-2026-0659",
+          "title": "RUSTSEC-2026-0659 serde_json@1.0.151: Deserialization of `bool` in a map key can produce non-UTF-8 error message",
+          "severity": "unknown",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2026-0659"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "RUSTSEC-2026-0386",
+          "title": "RUSTSEC-2026-0386 tokio@1.50.0: `AsyncFd::new` and related constructors violate I/O safety",
+          "severity": "info",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2026-0386"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "RUSTSEC-2026-0371",
+          "title": "RUSTSEC-2026-0371 zbus_names@4.3.4: `zbus_names` is unmaintained",
+          "severity": "info",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2026-0371"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "RUSTSEC-2026-0370",
+          "title": "RUSTSEC-2026-0370 zvariant@5.15.0: `zvariant` is unmaintained",
+          "severity": "info",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2026-0370"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        },
+        {
+          "id": "RUSTSEC-2026-0372",
+          "title": "RUSTSEC-2026-0372 zvariant_derive@5.15.0: `zvariant_derive` is unmaintained",
+          "severity": "info",
+          "category": "vulnerability",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "raw",
+              "path": "stages/analyze/raw/osv-source.json",
+              "ref": "RUSTSEC-2026-0372"
+            }
+          ],
+          "recommendation": "Check whether the affected code path is reachable in this program; upgrade the dependency in a follow-up recipe if it is.",
+          "patched": false
+        }
+      ],
+      "summary": "294 locked packages checked, 13 advisories matched",
+      "limits": [
+        "Covers packages pinned in the listed lockfiles only. Vendored C/Zig code (e.g. libghostty-vt and its Zig packages) is not matched against any advisory database."
+      ]
+    },
+    {
+      "id": "binary.malware_signatures",
+      "area": "binary",
+      "subject": "source",
+      "title": "Known-malware signatures (ClamAV)",
+      "result": "not_detected",
+      "required": true,
+      "tool": {
+        "name": "clamav",
+        "version": "ClamAV 1.5.5",
+        "image": "clamav/clamav-debian@sha256:e079692100c1c8b4d615dcecf9f198f192193cd384c66575680859823868676a",
+        "db_version": "daily 28216",
+        "db_updated": "Sat Dec 19 06:27:06 2026"
+      },
+      "conditions": {
+        "network": "none",
+        "options": "--recursive --max-filesize=200M"
+      },
+      "raw_outputs": [
+        "stages/analyze/raw/clamav-source.txt"
+      ],
+      "summary": "no signature matched; files scanned: 2954",
+      "limits": [
+        "Signature matching finds known malware only; it says nothing about unknown or targeted code."
+      ]
+    },
+    {
+      "id": "binary.malware_signatures",
+      "area": "binary",
+      "subject": "original",
+      "title": "Known-malware signatures (ClamAV)",
+      "result": "not_detected",
+      "required": true,
+      "tool": {
+        "name": "clamav",
+        "version": "ClamAV 1.5.5",
+        "image": "clamav/clamav-debian@sha256:e079692100c1c8b4d615dcecf9f198f192193cd384c66575680859823868676a",
+        "db_version": "daily 28216",
+        "db_updated": "Sat Dec 19 06:27:06 2026"
+      },
+      "conditions": {
+        "network": "none",
+        "options": "--recursive --max-filesize=200M"
+      },
+      "raw_outputs": [
+        "stages/analyze/raw/clamav-original.txt"
+      ],
+      "summary": "no signature matched; files scanned: 1",
+      "limits": [
+        "Signature matching finds known malware only; it says nothing about unknown or targeted code."
+      ]
+    },
+    {
+      "id": "binary.format",
+      "area": "binary",
+      "subject": "original",
+      "title": "File type and linkage",
+      "result": "not_applicable",
+      "required": false,
+      "raw_outputs": [
+        "stages/analyze/raw/binary-original.json"
+      ],
+      "summary": "ELF ELFCLASS64 EM_AARCH64, statically linked: true, symbols: 119518, interpreter: \"\", needed libs: []"
+    },
+    {
+      "id": "data.telemetry_symbols",
+      "area": "data",
+      "subject": "original",
+      "title": "Telemetry / crash-reporting SDK symbols linked into the binary",
+      "result": "not_detected",
+      "required": true,
+      "raw_outputs": [
+        "stages/analyze/raw/binary-original.json"
+      ],
+      "summary": "none of the SDK names matched 119518 symbols"
+    },
+    {
+      "id": "network.in_process_stack",
+      "area": "network",
+      "subject": "original",
+      "title": "In-process HTTP/TLS client libraries",
+      "result": "not_detected",
+      "required": false,
+      "raw_outputs": [
+        "stages/analyze/raw/binary-original.json"
+      ],
+      "summary": "no HTTP/TLS client library symbols; network access, if any, must go through other processes or raw sockets (the statically linked libc includes a DNS resolver, as every static musl binary using std::net does)"
+    },
+    {
+      "id": "network.endpoints_in_binary",
+      "area": "network",
+      "subject": "original",
+      "title": "URL strings embedded in the binary",
+      "result": "detected",
+      "severity": "info",
+      "required": false,
+      "raw_outputs": [
+        "stages/analyze/raw/binary-original.json"
+      ],
+      "findings": [
+        {
+          "id": "binary.urls",
+          "title": "21 distinct URL strings; hosts: dbus.freedesktop.org (6), formulae.brew.sh (1), github.com (7), herdr.dev (10), json-schema.org (6), sw.kovidgoyal.net (1), www.freedesktop.org (1)",
+          "severity": "info",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "url",
+              "note": "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd"
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#addressesunixexec:path=,argv0="
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-names-busBusName::UniqueBusName::WellKnownOwnedUniqueNameBO"
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-names-busorg.freedesktop.DBusInvalid"
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-names-errorInvalid"
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-names-interfaceInvalid"
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-names-memberOwnedErrorNameInvalid"
+            },
+            {
+              "kind": "url",
+              "note": "https://formulae.brew.sh/api/formula/herdr.jsonfailed"
+            },
+            {
+              "kind": "url",
+              "note": "https://github.com/"
+            },
+            {
+              "kind": "url",
+              "note": "https://github.com/clap-rs/clap/issues"
+            },
+            {
+              "kind": "url",
+              "note": "https://github.com/clap-rs/clap/issuesCommand::get_arg_conflicts_with"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/agent-detection/index.tomlevent"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/agent-guide.md"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/latest.json"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/latest.json/nix/storehttps://herdr.dev/preview.jsonusage"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/latest.jsonHERDR_REMOTE_BINARYremote"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/llms.txt"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/preview.json"
+            },
+            {
+              "kind": "url",
+              "note": "https://json-schema.org/draft/2020-12/schema"
+            },
+            {
+              "kind": "url",
+              "note": "https://sw.kovidgoyal.net/kitty/_downloads/f0a0de9ec8d9ff4456206db8e0814937/rowcolumn-diacritics.txt"
+            }
+          ],
+          "recommendation": "A string in a binary is not a connection: compare with the dynamic results.",
+          "patched": false
+        }
+      ]
+    },
+    {
+      "id": "supply_chain.sbom",
+      "area": "supply_chain",
+      "subject": "original",
+      "title": "Software bill of materials (CycloneDX)",
+      "result": "not_applicable",
+      "required": true,
+      "tool": {
+        "name": "syft",
+        "version": "1.58.0",
+        "image": "anchore/syft@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03"
+      },
+      "conditions": {
+        "network": "none",
+        "update_check": "disabled"
+      },
+      "raw_outputs": [
+        "stages/analyze/raw/sbom-original.cdx.json"
+      ],
+      "summary": "0 components map[]",
+      "limits": [
+        "The binary embeds no dependency metadata (no cargo-auditable section), so the binary SBOM cannot list compiled-in crates; use the source SBOM and the build's vendored dependency list."
+      ]
+    },
+    {
+      "id": "harden.static_guards",
+      "area": "static",
+      "subject": "hardened",
+      "title": "Patched functions missing their refusal guard",
+      "result": "not_detected",
+      "required": true,
+      "raw_outputs": [
+        "stages/harden/record.json"
+      ],
+      "summary": "8 guarded function(s) checked"
+    },
+    {
+      "id": "build.reproduce",
+      "area": "provenance",
+      "subject": "hardened",
+      "title": "Isolated build failed",
+      "result": "not_detected",
+      "required": true,
+      "conditions": {
+        "builder": "openguard/builder-herdr:4e709f562fff-linux-arm64@sha256:a0fa827b323b51668eaf991bf95822e1db00013d801d87266afe3ce519fca26c",
+        "executor": "docker",
+        "network": "none"
+      },
+      "raw_outputs": [
+        "stages/build/logs/build.log"
+      ],
+      "summary": "herdr sha256 038cd8a18f76ceb8c08865de60abadb221f3f68e4b7eae0394d2b623dff4f0ef (27630128 bytes) in 8m0s"
+    },
+    {
+      "id": "stability.unit_tests",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Upstream unit test failures (modules touched by the patches)",
+      "result": "not_detected",
+      "required": true,
+      "raw_outputs": [
+        "stages/build/out/unit-tests.txt"
+      ],
+      "summary": "268 passed, 0 failed, 0 ignored",
+      "limits": [
+        "The offline guards are compiled out under cfg(test) so these tests exercise the unchanged upstream logic; the offline behaviour itself is verified dynamically."
+      ]
+    },
+    {
+      "id": "license.inventory",
+      "area": "license",
+      "subject": "hardened",
+      "title": "Dependency licenses needing review before redistribution",
+      "result": "detected",
+      "severity": "medium",
+      "required": true,
+      "raw_outputs": [
+        "stages/build/licenses.json"
+      ],
+      "findings": [
+        {
+          "id": "license.review",
+          "title": "2 crate(s) with copyleft, file-based or missing license declarations",
+          "severity": "medium",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "vendor/r-efi-5.3.0/Cargo.toml",
+              "note": "MIT OR Apache-2.0 OR LGPL-2.1-or-later"
+            },
+            {
+              "kind": "file",
+              "path": "vendor/r-efi-6.0.0/Cargo.toml",
+              "note": "MIT OR Apache-2.0 OR LGPL-2.1-or-later"
+            }
+          ],
+          "recommendation": "Confirm the obligations (notices, source offer for MPL-covered files) before any redistribution.",
+          "patched": false
+        },
+        {
+          "id": "license.no_text",
+          "title": "23 crate(s) ship no license text file; notices must be produced from the SPDX expression",
+          "severity": "low",
+          "basis": "static",
+          "patched": false
+        }
+      ],
+      "summary": "294 crates: (MIT OR Apache-2.0) AND Unicode-3.0 ×1; (MIT OR Apache-2.0) AND Unicode-DFS-2016 ×1; 0BSD ×2; 0BSD OR Apache-2.0 ×1; 0BSD OR MIT OR Apache-2.0 ×1; Apache-2.0 / MIT ×1; Apache-2.0 OR BSL-1.0 ×1; Apache-2.0 OR MIT ×12; Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT ×14; Apache-2.0/MIT ×2; BSD-2-Clause OR Apache-2.0 ×1; MIT ×85; MIT AND Unicode-DFS-2016 ×1; MIT OR Apache-2.0 ×145; MIT OR Apache-2.0 OR LGPL-2.1-or-later ×2; MIT OR Zlib OR Apache-2.0 ×1; MIT/Apache-2.0 ×16; Unlicense OR MIT ×2; WTFPL ×1; Zlib ×2; Zlib OR Apache-2.0 OR MIT ×2",
+      "limits": [
+        "Covers Rust crates vendored by cargo. Zig packages and vendored C/Zig sources (libghostty-vt, highway, wuffs, zlib, uucode ...) are listed in the build record but their licenses are not parsed automatically."
+      ]
+    },
+    {
+      "id": "network.dynamic_self_egress",
+      "area": "network",
+      "subject": "original",
+      "title": "Outbound connection attempts by the program itself (observed)",
+      "result": "detected",
+      "severity": "medium",
+      "required": true,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/original"
+      ],
+      "findings": [
+        {
+          "id": "egress.automatic.herdr.dev",
+          "title": "https://herdr.dev/agent-detection/index.toml via curl, automatic with no user action (startup)",
+          "severity": "medium",
+          "category": "network",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+              "ref": "2026-12-19T07:37:20.522245Z",
+              "note": "[startup] curl -sfL --retry 2 --connect-timeout 5 --max-time 15 --max-filesize 262144 https://herdr.dev/agent-detection/index.toml"
+            }
+          ],
+          "recommendation": "Blocked here by the sandbox (attempted, not connected). Decide per policy whether the build should make this call.",
+          "patched": false
+        },
+        {
+          "id": "egress.automatic.herdr.dev",
+          "title": "https://herdr.dev/latest.json via curl, automatic with no user action (startup)",
+          "severity": "medium",
+          "category": "network",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+              "ref": "2026-12-19T07:37:20.522750Z",
+              "note": "[startup] curl -sfL --retry 3 --connect-timeout 10 --max-time 20 https://herdr.dev/latest.json"
+            }
+          ],
+          "recommendation": "Blocked here by the sandbox (attempted, not connected). Decide per policy whether the build should make this call.",
+          "patched": false
+        },
+        {
+          "id": "egress.user.herdr.dev",
+          "title": "https://herdr.dev/latest.json via curl, user-initiated (cmd-update)",
+          "severity": "low",
+          "category": "network",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+              "ref": "2026-12-19T07:38:10.617950Z",
+              "note": "[cmd-update] curl -sfL --retry 3 --connect-timeout 10 --max-time 20 https://herdr.dev/latest.json"
+            }
+          ],
+          "recommendation": "Blocked here by the sandbox (attempted, not connected). Decide per policy whether the build should make this call.",
+          "patched": false
+        },
+        {
+          "id": "egress.user.herdr.dev",
+          "title": "https://herdr.dev/agent-detection/index.toml via curl, user-initiated (cmd-manifests)",
+          "severity": "low",
+          "category": "network",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+              "ref": "2026-12-19T07:38:10.636303Z",
+              "note": "[cmd-manifests] curl -sfL --retry 2 --connect-timeout 5 --max-time 15 --max-filesize 262144 https://herdr.dev/agent-detection/index.toml"
+            }
+          ],
+          "recommendation": "Blocked here by the sandbox (attempted, not connected). Decide per policy whether the build should make this call.",
+          "patched": false
+        },
+        {
+          "id": "egress.user.git",
+          "title": "git fetch (remote configured in repository) via git, user-initiated (cmd-plugin)",
+          "severity": "low",
+          "category": "network",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+              "ref": "2026-12-19T07:38:10.702114Z",
+              "note": "[cmd-plugin] git fetch --depth 1 origin HEAD"
+            }
+          ],
+          "recommendation": "Blocked here by the sandbox (attempted, not connected). Decide per policy whether the build should make this call.",
+          "patched": false
+        }
+      ],
+      "limits": [
+        "Attempts are recorded where the program starts a network tool (shims) and where it opens IP sockets itself (strace on Linux, Windows Filtering Platform audit events on Windows). Outbound traffic is blocked, so attempts fail: 'attempted' never means 'connected'.",
+        "Request contents beyond the command line (TLS payloads, headers set by the tool) were not observed.",
+        "Only the scripted phases ran; code paths behind other inputs, timers longer than the idle window, or the interactive TUI client were not exercised."
+      ]
+    },
+    {
+      "id": "network.dynamic_workload_egress",
+      "area": "network",
+      "subject": "original",
+      "title": "Connection attempts by programs run inside the tool (workload, reported separately)",
+      "result": "detected",
+      "severity": "info",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/original"
+      ],
+      "findings": [
+        {
+          "id": "workload.workload-probe.openguard.invalid",
+          "title": "https://workload-probe.openguard.invalid/ by bash (workload)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/ubuntu-22.04/original/egress-attempts.jsonl",
+              "ref": "2026-12-19T07:38:10.501894Z"
+            }
+          ],
+          "recommendation": "Traffic of shells and agents started in a pane is theirs, not the host program's; restrict it with OS or network policy.",
+          "patched": false
+        }
+      ]
+    },
+    {
+      "id": "remote.listeners",
+      "area": "remote",
+      "subject": "original",
+      "title": "Listening sockets",
+      "result": "not_detected",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/original"
+      ],
+      "findings": [
+        {
+          "id": "listen.unix",
+          "title": "local IPC sockets (kept)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/ubuntu-22.04/original/strace/server.log",
+              "ref": "07:37:20.300812",
+              "note": "AF_UNIX /tmp/home/.config/herdr/herdr.sock"
+            },
+            {
+              "kind": "event",
+              "path": "stages/observe/ubuntu-22.04/original/strace/server.log",
+              "ref": "07:37:20.514626",
+              "note": "AF_UNIX /tmp/home/.config/herdr/herdr-client.sock"
+            }
+          ],
+          "patched": false
+        }
+      ],
+      "summary": "no TCP/UDP listener; 2 local IPC endpoint(s) (unix-domain sockets or named pipes)"
+    },
+    {
+      "id": "system.processes",
+      "area": "system",
+      "subject": "original",
+      "title": "Programs started during the scenario",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/original"
+      ],
+      "summary": "/bin/bash, /og/bin/herdr, /opt/og/shims/curl, /opt/og/shims/git, /usr/bin/git, /usr/bin/groups"
+    },
+    {
+      "id": "system.files_written",
+      "area": "system",
+      "subject": "original",
+      "title": "Files created or modified (fresh HOME)",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/original/files-changed.txt"
+      ],
+      "findings": [
+        {
+          "id": "files.written",
+          "title": "6 file(s)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "file",
+              "note": "f 104 /tmp/home/.bash_history"
+            },
+            {
+              "kind": "file",
+              "note": "f 0 /tmp/home/.config/herdr/.plugins.lock"
+            },
+            {
+              "kind": "file",
+              "note": "f 6808 /tmp/home/.config/herdr/herdr-server.log"
+            },
+            {
+              "kind": "file",
+              "note": "f 1389 /tmp/home/.config/herdr/session-snapshots/session-000000000000000000001797665890905598616-24-0.json"
+            },
+            {
+              "kind": "file",
+              "note": "f 1389 /tmp/home/.config/herdr/session.json"
+            },
+            {
+              "kind": "file",
+              "note": "f 124 /tmp/home/.local/state/herdr/agent-detection/status.toml"
+            }
+          ],
+          "patched": false
+        }
+      ],
+      "limits": [
+        "Only /tmp (which holds HOME) is writable in the sandbox; attempts to write elsewhere fail and are not listed."
+      ]
+    },
+    {
+      "id": "stability.functional",
+      "area": "stability",
+      "subject": "original",
+      "title": "Functional test failures",
+      "result": "not_detected",
+      "required": true,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/original/functional.jsonl"
+      ],
+      "summary": "8 passed, 0 failed"
+    },
+    {
+      "id": "stability.resources",
+      "area": "stability",
+      "subject": "original",
+      "title": "Server memory/threads after idle",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "summary": "peak memory 14020 kB, memory 14020 kB, threads 4"
+    },
+    {
+      "id": "network.dynamic_self_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Outbound connection attempts by the program itself (observed)",
+      "result": "not_detected",
+      "required": true,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/hardened"
+      ],
+      "summary": "no egress attempt by the program itself in any phase",
+      "limits": [
+        "Attempts are recorded where the program starts a network tool (shims) and where it opens IP sockets itself (strace on Linux, Windows Filtering Platform audit events on Windows). Outbound traffic is blocked, so attempts fail: 'attempted' never means 'connected'.",
+        "Request contents beyond the command line (TLS payloads, headers set by the tool) were not observed.",
+        "Only the scripted phases ran; code paths behind other inputs, timers longer than the idle window, or the interactive TUI client were not exercised."
+      ]
+    },
+    {
+      "id": "network.dynamic_workload_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Connection attempts by programs run inside the tool (workload, reported separately)",
+      "result": "detected",
+      "severity": "info",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/hardened"
+      ],
+      "findings": [
+        {
+          "id": "workload.workload-probe.openguard.invalid",
+          "title": "https://workload-probe.openguard.invalid/ by bash (workload)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/ubuntu-22.04/hardened/egress-attempts.jsonl",
+              "ref": "2026-12-19T07:39:01.587346Z"
+            }
+          ],
+          "recommendation": "Traffic of shells and agents started in a pane is theirs, not the host program's; restrict it with OS or network policy.",
+          "patched": false
+        }
+      ]
+    },
+    {
+      "id": "remote.listeners",
+      "area": "remote",
+      "subject": "hardened",
+      "title": "Listening sockets",
+      "result": "not_detected",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/hardened"
+      ],
+      "findings": [
+        {
+          "id": "listen.unix",
+          "title": "local IPC sockets (kept)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/ubuntu-22.04/hardened/strace/server.log",
+              "ref": "07:38:11.383917",
+              "note": "AF_UNIX /tmp/home/.config/herdr/herdr.sock"
+            },
+            {
+              "kind": "event",
+              "path": "stages/observe/ubuntu-22.04/hardened/strace/server.log",
+              "ref": "07:38:11.592007",
+              "note": "AF_UNIX /tmp/home/.config/herdr/herdr-client.sock"
+            }
+          ],
+          "patched": false
+        }
+      ],
+      "summary": "no TCP/UDP listener; 2 local IPC endpoint(s) (unix-domain sockets or named pipes)"
+    },
+    {
+      "id": "system.processes",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Programs started during the scenario",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/hardened"
+      ],
+      "summary": "/bin/bash, /og/bin/herdr, /opt/og/shims/curl, /usr/bin/groups"
+    },
+    {
+      "id": "system.files_written",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Files created or modified (fresh HOME)",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/hardened/files-changed.txt"
+      ],
+      "findings": [
+        {
+          "id": "files.written",
+          "title": "5 file(s)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "file",
+              "note": "f 104 /tmp/home/.bash_history"
+            },
+            {
+              "kind": "file",
+              "note": "f 0 /tmp/home/.config/herdr/.plugins.lock"
+            },
+            {
+              "kind": "file",
+              "note": "f 6331 /tmp/home/.config/herdr/herdr-server.log"
+            },
+            {
+              "kind": "file",
+              "note": "f 1389 /tmp/home/.config/herdr/session-snapshots/session-000000000000000000001797665941992119173-24-0.json"
+            },
+            {
+              "kind": "file",
+              "note": "f 1389 /tmp/home/.config/herdr/session.json"
+            }
+          ],
+          "patched": false
+        }
+      ],
+      "limits": [
+        "Only /tmp (which holds HOME) is writable in the sandbox; attempts to write elsewhere fail and are not listed."
+      ]
+    },
+    {
+      "id": "stability.functional",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Functional test failures",
+      "result": "not_detected",
+      "required": true,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/ubuntu-22.04/hardened/functional.jsonl"
+      ],
+      "summary": "8 passed, 0 failed"
+    },
+    {
+      "id": "stability.resources",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Server memory/threads after idle",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "ubuntu-22.04",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "summary": "peak memory 13820 kB, memory 13820 kB, threads 4"
+    },
+    {
+      "id": "network.dynamic_self_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Outbound connection attempts by the program itself (observed)",
+      "result": "not_detected",
+      "required": true,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "rhel-8.10",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/rhel-8.10/hardened"
+      ],
+      "summary": "no egress attempt by the program itself in any phase",
+      "limits": [
+        "Attempts are recorded where the program starts a network tool (shims) and where it opens IP sockets itself (strace on Linux, Windows Filtering Platform audit events on Windows). Outbound traffic is blocked, so attempts fail: 'attempted' never means 'connected'.",
+        "Request contents beyond the command line (TLS payloads, headers set by the tool) were not observed.",
+        "Only the scripted phases ran; code paths behind other inputs, timers longer than the idle window, or the interactive TUI client were not exercised."
+      ]
+    },
+    {
+      "id": "network.dynamic_workload_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Connection attempts by programs run inside the tool (workload, reported separately)",
+      "result": "detected",
+      "severity": "info",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "rhel-8.10",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/rhel-8.10/hardened"
+      ],
+      "findings": [
+        {
+          "id": "workload.workload-probe.openguard.invalid",
+          "title": "https://workload-probe.openguard.invalid/ by bash (workload)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/rhel-8.10/hardened/egress-attempts.jsonl",
+              "ref": "2026-12-19T07:40:00.794461Z"
+            }
+          ],
+          "recommendation": "Traffic of shells and agents started in a pane is theirs, not the host program's; restrict it with OS or network policy.",
+          "patched": false
+        }
+      ]
+    },
+    {
+      "id": "remote.listeners",
+      "area": "remote",
+      "subject": "hardened",
+      "title": "Listening sockets",
+      "result": "not_detected",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "rhel-8.10",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/rhel-8.10/hardened"
+      ],
+      "findings": [
+        {
+          "id": "listen.unix",
+          "title": "local IPC sockets (kept)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/rhel-8.10/hardened/strace/server.log",
+              "ref": "07:39:10.570049",
+              "note": "AF_UNIX /tmp/home/.config/herdr/herdr.sock"
+            },
+            {
+              "kind": "event",
+              "path": "stages/observe/rhel-8.10/hardened/strace/server.log",
+              "ref": "07:39:10.778767",
+              "note": "AF_UNIX /tmp/home/.config/herdr/herdr-client.sock"
+            }
+          ],
+          "patched": false
+        }
+      ],
+      "summary": "no TCP/UDP listener; 2 local IPC endpoint(s) (unix-domain sockets or named pipes)"
+    },
+    {
+      "id": "system.processes",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Programs started during the scenario",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "rhel-8.10",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/rhel-8.10/hardened"
+      ],
+      "summary": "/bin/bash, /og/bin/herdr, /opt/og/shims/curl"
+    },
+    {
+      "id": "system.files_written",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Files created or modified (fresh HOME)",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "rhel-8.10",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/rhel-8.10/hardened/files-changed.txt"
+      ],
+      "findings": [
+        {
+          "id": "files.written",
+          "title": "5 file(s)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "file",
+              "note": "f 104 /tmp/home/.bash_history"
+            },
+            {
+              "kind": "file",
+              "note": "f 0 /tmp/home/.config/herdr/.plugins.lock"
+            },
+            {
+              "kind": "file",
+              "note": "f 6331 /tmp/home/.config/herdr/herdr-server.log"
+            },
+            {
+              "kind": "file",
+              "note": "f 1389 /tmp/home/.config/herdr/session-snapshots/session-000000000000000000001797666001197610494-23-0.json"
+            },
+            {
+              "kind": "file",
+              "note": "f 1389 /tmp/home/.config/herdr/session.json"
+            }
+          ],
+          "patched": false
+        }
+      ],
+      "limits": [
+        "Only /tmp (which holds HOME) is writable in the sandbox; attempts to write elsewhere fail and are not listed."
+      ]
+    },
+    {
+      "id": "stability.functional",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Functional test failures",
+      "result": "not_detected",
+      "required": true,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "rhel-8.10",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/rhel-8.10/hardened/functional.jsonl"
+      ],
+      "summary": "8 passed, 0 failed"
+    },
+    {
+      "id": "stability.resources",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Server memory/threads after idle",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "rhel-8.10",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "summary": "peak memory 13816 kB, memory 13816 kB, threads 4"
+    },
+    {
+      "id": "network.dynamic_self_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Outbound connection attempts by the program itself (observed)",
+      "result": "not_detected",
+      "required": true,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "debian-12",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/debian-12/hardened"
+      ],
+      "summary": "no egress attempt by the program itself in any phase",
+      "limits": [
+        "Attempts are recorded where the program starts a network tool (shims) and where it opens IP sockets itself (strace on Linux, Windows Filtering Platform audit events on Windows). Outbound traffic is blocked, so attempts fail: 'attempted' never means 'connected'.",
+        "Request contents beyond the command line (TLS payloads, headers set by the tool) were not observed.",
+        "Only the scripted phases ran; code paths behind other inputs, timers longer than the idle window, or the interactive TUI client were not exercised."
+      ]
+    },
+    {
+      "id": "network.dynamic_workload_egress",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Connection attempts by programs run inside the tool (workload, reported separately)",
+      "result": "detected",
+      "severity": "info",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "debian-12",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/debian-12/hardened"
+      ],
+      "findings": [
+        {
+          "id": "workload.workload-probe.openguard.invalid",
+          "title": "https://workload-probe.openguard.invalid/ by bash (workload)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/debian-12/hardened/egress-attempts.jsonl",
+              "ref": "2026-12-19T07:40:58.464641Z"
+            }
+          ],
+          "recommendation": "Traffic of shells and agents started in a pane is theirs, not the host program's; restrict it with OS or network policy.",
+          "patched": false
+        }
+      ]
+    },
+    {
+      "id": "remote.listeners",
+      "area": "remote",
+      "subject": "hardened",
+      "title": "Listening sockets",
+      "result": "not_detected",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "debian-12",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/debian-12/hardened"
+      ],
+      "findings": [
+        {
+          "id": "listen.unix",
+          "title": "local IPC sockets (kept)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "event",
+              "path": "stages/observe/debian-12/hardened/strace/server.log",
+              "ref": "07:40:08.261807",
+              "note": "AF_UNIX /tmp/home/.config/herdr/herdr.sock"
+            },
+            {
+              "kind": "event",
+              "path": "stages/observe/debian-12/hardened/strace/server.log",
+              "ref": "07:40:08.472136",
+              "note": "AF_UNIX /tmp/home/.config/herdr/herdr-client.sock"
+            }
+          ],
+          "patched": false
+        }
+      ],
+      "summary": "no TCP/UDP listener; 2 local IPC endpoint(s) (unix-domain sockets or named pipes)"
+    },
+    {
+      "id": "system.processes",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Programs started during the scenario",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "debian-12",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/debian-12/hardened"
+      ],
+      "summary": "/bin/bash, /og/bin/herdr, /opt/og/shims/curl"
+    },
+    {
+      "id": "system.files_written",
+      "area": "system",
+      "subject": "hardened",
+      "title": "Files created or modified (fresh HOME)",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "debian-12",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/debian-12/hardened/files-changed.txt"
+      ],
+      "findings": [
+        {
+          "id": "files.written",
+          "title": "5 file(s)",
+          "severity": "info",
+          "basis": "dynamic",
+          "evidence": [
+            {
+              "kind": "file",
+              "note": "f 104 /tmp/home/.bash_history"
+            },
+            {
+              "kind": "file",
+              "note": "f 0 /tmp/home/.config/herdr/.plugins.lock"
+            },
+            {
+              "kind": "file",
+              "note": "f 6331 /tmp/home/.config/herdr/herdr-server.log"
+            },
+            {
+              "kind": "file",
+              "note": "f 1389 /tmp/home/.config/herdr/session-snapshots/session-000000000000000000001797666058868636565-24-0.json"
+            },
+            {
+              "kind": "file",
+              "note": "f 1389 /tmp/home/.config/herdr/session.json"
+            }
+          ],
+          "patched": false
+        }
+      ],
+      "limits": [
+        "Only /tmp (which holds HOME) is writable in the sandbox; attempts to write elsewhere fail and are not listed."
+      ]
+    },
+    {
+      "id": "stability.functional",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Functional test failures",
+      "result": "not_detected",
+      "required": true,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "debian-12",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "raw_outputs": [
+        "stages/observe/debian-12/hardened/functional.jsonl"
+      ],
+      "summary": "8 passed, 0 failed"
+    },
+    {
+      "id": "stability.resources",
+      "area": "stability",
+      "subject": "hardened",
+      "title": "Server memory/threads after idle",
+      "result": "not_applicable",
+      "required": false,
+      "conditions": {
+        "egress": "curl/wget/ssh/scp/sftp/nc/telnet replaced by the og-observe recording shim; git network subcommands refused, local ones forwarded",
+        "environment": "debian-12",
+        "idle": "45s with no input after startup",
+        "kernel": "7.0.0-1020-azure (host kernel shared by the container)",
+        "limits": "1 GiB memory, 2 CPUs, 256 processes",
+        "network": "none (no interface except loopback)",
+        "test_data": "fresh empty HOME; no real accounts, credentials, user files or networks attached",
+        "tracing": "strace -f (execve, connect, bind, listen, sendto, sendmsg)",
+        "user": "uid 1000, all capabilities dropped, no-new-privileges, read-only rootfs, tmpfs /tmp"
+      },
+      "summary": "peak memory 13820 kB, memory 13820 kB, threads 4"
+    },
+    {
+      "id": "binary.malware_signatures",
+      "area": "binary",
+      "subject": "hardened",
+      "title": "Known-malware signatures (ClamAV)",
+      "result": "not_detected",
+      "required": true,
+      "tool": {
+        "name": "clamav",
+        "version": "ClamAV 1.5.5",
+        "image": "clamav/clamav-debian@sha256:e079692100c1c8b4d615dcecf9f198f192193cd384c66575680859823868676a",
+        "db_version": "daily 28216",
+        "db_updated": "Sat Dec 19 06:27:06 2026"
+      },
+      "conditions": {
+        "network": "none",
+        "options": "--recursive --max-filesize=200M"
+      },
+      "raw_outputs": [
+        "stages/verify/raw/clamav-hardened.txt"
+      ],
+      "summary": "no signature matched; files scanned: 1",
+      "limits": [
+        "Signature matching finds known malware only; it says nothing about unknown or targeted code."
+      ]
+    },
+    {
+      "id": "binary.format",
+      "area": "binary",
+      "subject": "hardened",
+      "title": "File type and linkage",
+      "result": "not_applicable",
+      "required": false,
+      "raw_outputs": [
+        "stages/verify/raw/binary-hardened.json"
+      ],
+      "summary": "ELF ELFCLASS64 EM_AARCH64, statically linked: true, symbols: 118262, interpreter: \"\", needed libs: []"
+    },
+    {
+      "id": "data.telemetry_symbols",
+      "area": "data",
+      "subject": "hardened",
+      "title": "Telemetry / crash-reporting SDK symbols linked into the binary",
+      "result": "not_detected",
+      "required": true,
+      "raw_outputs": [
+        "stages/verify/raw/binary-hardened.json"
+      ],
+      "summary": "none of the SDK names matched 118262 symbols"
+    },
+    {
+      "id": "network.in_process_stack",
+      "area": "network",
+      "subject": "hardened",
+      "title": "In-process HTTP/TLS client libraries",
+      "result": "not_detected",
+      "required": false,
+      "raw_outputs": [
+        "stages/verify/raw/binary-hardened.json"
+      ],
+      "summary": "no HTTP/TLS client library symbols; network access, if any, must go through other processes or raw sockets (the statically linked libc includes a DNS resolver, as every static musl binary using std::net does)"
+    },
+    {
+      "id": "network.endpoints_in_binary",
+      "area": "network",
+      "subject": "hardened",
+      "title": "URL strings embedded in the binary",
+      "result": "detected",
+      "severity": "info",
+      "required": false,
+      "raw_outputs": [
+        "stages/verify/raw/binary-hardened.json"
+      ],
+      "findings": [
+        {
+          "id": "binary.urls",
+          "title": "18 distinct URL strings; hosts: dbus.freedesktop.org (6), github.com (6), herdr.dev (8), json-schema.org (6), sw.kovidgoyal.net (1), www.freedesktop.org (1)",
+          "severity": "info",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "url",
+              "note": "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd"
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#addressesunixexec:path=,argv0="
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-names-busBusName::UniqueBusName::WellKnownOwnedUniqueNameBO"
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-names-busorg.freedesktop.DBusInvalid"
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-names-errorInvalid"
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-names-interfaceInvalid"
+            },
+            {
+              "kind": "url",
+              "note": "https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-names-memberOwnedErrorNameInvalid"
+            },
+            {
+              "kind": "url",
+              "note": "https://github.com/clap-rs/clap/issues"
+            },
+            {
+              "kind": "url",
+              "note": "https://github.com/clap-rs/clap/issues/cargo/vendor/clap_builder-4.6.7/src/builder/command.rs"
+            },
+            {
+              "kind": "url",
+              "note": "https://github.com/clap-rs/clap/issues/cargo/vendor/clap_builder-4.6.7/src/parser/validator.rs"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/agent-guide.md"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/latest.json"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/latest.json/nix/storehttps://herdr.dev/preview.jsonusage"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/llms.txt"
+            },
+            {
+              "kind": "url",
+              "note": "https://herdr.dev/preview.json"
+            },
+            {
+              "kind": "url",
+              "note": "https://json-schema.org/draft/2020-12/schema"
+            },
+            {
+              "kind": "url",
+              "note": "https://sw.kovidgoyal.net/kitty/_downloads/f0a0de9ec8d9ff4456206db8e0814937/rowcolumn-diacritics.txt"
+            }
+          ],
+          "recommendation": "A string in a binary is not a connection: compare with the dynamic results.",
+          "patched": false
+        }
+      ]
+    },
+    {
+      "id": "supply_chain.sbom",
+      "area": "supply_chain",
+      "subject": "hardened",
+      "title": "Software bill of materials (CycloneDX)",
+      "result": "not_applicable",
+      "required": true,
+      "tool": {
+        "name": "syft",
+        "version": "1.58.0",
+        "image": "anchore/syft@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03"
+      },
+      "conditions": {
+        "network": "none",
+        "update_check": "disabled"
+      },
+      "raw_outputs": [
+        "stages/verify/raw/sbom-hardened.cdx.json"
+      ],
+      "summary": "0 components map[]",
+      "limits": [
+        "The binary embeds no dependency metadata (no cargo-auditable section), so the binary SBOM cannot list compiled-in crates; use the source SBOM and the build's vendored dependency list."
+      ]
+    },
+    {
+      "id": "static.semgrep",
+      "area": "static",
+      "subject": "hardened",
+      "title": "Code patterns: network tools, shells, privilege, clipboard, env secrets, dynamic loading",
+      "result": "detected",
+      "severity": "low",
+      "required": true,
+      "tool": {
+        "name": "semgrep",
+        "version": "1.189.0",
+        "image": "semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40"
+      },
+      "conditions": {
+        "metrics": "off",
+        "network": "none",
+        "rules": "rules/semgrep (local only)"
+      },
+      "raw_outputs": [
+        "stages/verify/raw/semgrep-hardened.json"
+      ],
+      "findings": [
+        {
+          "id": "og.data.clipboard",
+          "title": "og.data.clipboard: 13 site(s) in product code, 1 in test code",
+          "severity": "info",
+          "category": "data",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 925,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 1811,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 1942,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 1943,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2069,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2121,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2122,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/macos.rs",
+              "line": 653,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 3769,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4590,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4620,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4876,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/sound.rs",
+              "line": 182,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows/config_backup/tests.rs",
+              "line": 31,
+              "note": "[test] requires login"
+            }
+          ],
+          "recommendation": "Accesses the clipboard (\"powershell.exe\").",
+          "patched": false
+        },
+        {
+          "id": "og.data.env-read",
+          "title": "og.data.env-read: 12 site(s) in product code, 0 in test code",
+          "severity": "info",
+          "category": "data",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/build.rs",
+              "line": 58,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/build.rs",
+              "line": 85,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "crates/ghostty-vt/build.rs",
+              "line": 93,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/client/handshake.rs",
+              "line": 36,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/client/handshake.rs",
+              "line": 40,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/client/image_files.rs",
+              "line": 73,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/manifest_update.rs",
+              "line": 507,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/manifest_update.rs",
+              "line": 684,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/manifest_update.rs",
+              "line": 754,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/manifest_update.rs",
+              "line": 823,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 261,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/worktree.rs",
+              "line": 57,
+              "note": "requires login"
+            }
+          ],
+          "recommendation": "Reads environment variable key.",
+          "patched": false
+        },
+        {
+          "id": "og.network.git-subprocess",
+          "title": "og.network.git-subprocess: 16 site(s) in product code, 1 in test code",
+          "severity": "info",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/app/api.rs",
+              "line": 1410,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/worktrees.rs",
+              "line": 610,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/worktrees.rs",
+              "line": 962,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/worktrees.rs",
+              "line": 986,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/git_refresh.rs",
+              "line": 299,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/cli/plugin.rs",
+              "line": 1110,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/cli/plugin.rs",
+              "line": 1126,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/server/notifications.rs",
+              "line": 75,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/discovery.rs",
+              "line": 296,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/discovery.rs",
+              "line": 622,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/discovery.rs",
+              "line": 807,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/status.rs",
+              "line": 323,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/status.rs",
+              "line": 633,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/worktree.rs",
+              "line": 155,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/worktree.rs",
+              "line": 583,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/worktree.rs",
+              "line": 999,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/workspace/git/test_support.rs",
+              "line": 101,
+              "note": "[test] requires login"
+            }
+          ],
+          "recommendation": "Starts git; clone/fetch/pull/push reach the network, other subcommands are local.",
+          "patched": false
+        },
+        {
+          "id": "og.network.subprocess-tool",
+          "title": "og.network.subprocess-tool: 6 site(s) in product code, 0 in test code",
+          "severity": "low",
+          "category": "network",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/noninteractive_process.rs",
+              "line": 11,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 714,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 758,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 838,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 844,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 3056,
+              "note": "requires login"
+            }
+          ],
+          "recommendation": "Starts a network-capable program (\"ssh\"); outbound connections may leave through it.",
+          "patched": false
+        },
+        {
+          "id": "og.supply.ps-download-exec",
+          "title": "og.supply.ps-download-exec: 5 site(s) in product code, 0 in test code",
+          "severity": "low",
+          "category": "supply_chain",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/windows_install_conpty_package_test.ps1",
+              "line": 12,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "scripts/windows_install_conpty_package_test.ps1",
+              "line": 12,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "scripts/windows_install_conpty_package_test.ps1",
+              "line": 37,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "scripts/windows_install_conpty_package_test.ps1",
+              "line": 37,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "scripts/windows_install_conpty_package_test.ps1",
+              "line": 184,
+              "note": "requires login"
+            }
+          ],
+          "recommendation": "PowerShell downloads content (Invoke-WebRequest / Invoke-RestMethod / DownloadFile).",
+          "patched": false
+        },
+        {
+          "id": "og.supply.ps-execution-policy-bypass",
+          "title": "og.supply.ps-execution-policy-bypass: 6 site(s) in product code, 2 in test code",
+          "severity": "info",
+          "category": "system",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/windows_arm64_installer_test.ps1",
+              "line": 25,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/command.rs",
+              "line": 15,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/command.rs",
+              "line": 45,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 1176,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/sound.rs",
+              "line": 188,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/update.rs",
+              "line": 764,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/tests.rs",
+              "line": 25,
+              "note": "[test] requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/tests.rs",
+              "line": 1267,
+              "note": "[test] requires login"
+            }
+          ],
+          "recommendation": "Runs PowerShell with -ExecutionPolicy Bypass.",
+          "patched": false
+        },
+        {
+          "id": "og.system.shell-exec",
+          "title": "og.system.shell-exec: 42 site(s) in product code, 5 in test code",
+          "severity": "info",
+          "category": "system",
+          "basis": "static",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "src/app/api.rs",
+              "line": 2346,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api.rs",
+              "line": 2380,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/plugins/runtime.rs",
+              "line": 372,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/plugins/runtime.rs",
+              "line": 396,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/app/api/plugins/runtime.rs",
+              "line": 422,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/mod.rs",
+              "line": 2034,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/mod.rs",
+              "line": 2068,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/detect/mod.rs",
+              "line": 2119,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/config_edit.rs",
+              "line": 163,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/config_edit.rs",
+              "line": 164,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/config_edit.rs",
+              "line": 199,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/config_edit.rs",
+              "line": 200,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/integration/opencode_config.rs",
+              "line": 297,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/pane.rs",
+              "line": 4513,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/pane.rs",
+              "line": 4589,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 925,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2043,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2054,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/linux.rs",
+              "line": 2249,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/macos.rs",
+              "line": 709,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/macos.rs",
+              "line": 1360,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/macos.rs",
+              "line": 1395,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 1105,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 1105,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 2252,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 2305,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 3765,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 3769,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 4127,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 4129,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 4616,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 5324,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 5328,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/platform/windows.rs",
+              "line": 5335,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/plugin_command.rs",
+              "line": 135,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4590,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4620,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/attach.rs",
+              "line": 4876,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/remote/process.rs",
+              "line": 75,
+              "note": "requires login"
+            },
+            {
+              "kind": "file",
+              "path": "src/server/autodetect.rs",
+              "line": 482,
+              "note": "requires login"
+            },
+            {
+              "kind": "note",
+              "note": "… 7 more in the raw output"
+            }
+          ],
+          "recommendation": "Runs a command interpreter (\"powershell\").",
+          "patched": false
+        }
+      ],
+      "summary": "109 matches across 7 rules; 414 file(s) scanned",
+      "limits": [
+        "1 file(s) could not be fully parsed (first: Syntax error at line /src/src/client/notifications.rs:74:)"
+      ]
+    },
+    {
+      "id": "network.expectations",
+      "area": "network",
+      "subject": "hardened",
+      "title": "Recipe network expectations violated or unverified",
+      "result": "not_detected",
+      "required": true,
+      "raw_outputs": [
+        "stages/verify/record.json"
+      ],
+      "summary": "31 of 31 expectations held"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "herdr",
+      "path": "stages/build/out/herdr",
+      "sha256": "038cd8a18f76ceb8c08865de60abadb221f3f68e4b7eae0394d2b623dff4f0ef",
+      "size": 27630128,
+      "role": "hardened_build"
+    },
+    {
+      "name": "herdr-linux-aarch64",
+      "path": "inputs/release/herdr-linux-aarch64",
+      "sha256": "17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c",
+      "size": 27900752,
+      "role": "upstream_release"
+    }
+  ],
+  "exceptions": null,
+  "limitations": [
+    "Target scope: linux/aarch64 only. Other operating systems, architectures and versions are separate builds with their own reports.",
+    "Dynamic analysis covers the scripted phases, run once per environment (ubuntu-22.04, rhel-8.10, debian-12); untested inputs, long-running timers and the interactive TUI client path may behave differently.",
+    "Isolation: ubuntu-22.04: container with no network interface (Ubuntu 24.04.5 LTS, kernel 7.0.0-1020-azure); containers share that kernel; rhel-8.10: container with no network interface (Ubuntu 24.04.5 LTS, kernel 7.0.0-1020-azure); containers share that kernel; debian-12: container with no network interface (Ubuntu 24.04.5 LTS, kernel 7.0.0-1020-azure); containers share that kernel",
+    "The build is not claimed to be bit-for-bit reproducible; only digests of inputs and outputs are recorded. Reproducibility has to be shown by comparing two independent runs.",
+    "Static matches are possibilities, dynamic observations are what happened under the recorded conditions; neither proves absence of behaviour.",
+    "ubuntu-22.04: A container shares the host's kernel: this covers Ubuntu 22.04's user space, not its 5.15 kernel.",
+    "rhel-8.10: A container shares the host's kernel: this covers RHEL 8.10's user space, not its 4.18 kernel (see the rocky-8.10-vm environment).",
+    "debian-12: A container shares the host's kernel: this covers the distribution's user space (libraries, git, shell), not its kernel.",
+    "provenance.asset_signature [original] not_verified: Detached signature / build attestation for the release asset"
+  ]
+}
