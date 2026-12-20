@@ -1,28 +1,30 @@
 {{define "head"}}<!DOCTYPE html>
-<html lang="en">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<title>{{.Title}} · OpenGuard Catalog</title>
-<meta name="description" content="Pinned, analysed and rebuilt open-source binaries, each with the full record of what was checked, changed and observed.">
+<title>{{.Title}} · {{t "site.title"}}</title>
+<meta name="description" content="{{t "site.description"}}">
 <link rel="icon" href="{{.Root}}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{{.Root}}style.css">{{if .Canonical}}
-<link rel="canonical" href="{{.Canonical}}">{{end}}
+<link rel="canonical" href="{{.Canonical}}">{{range .Alts}}
+<link rel="alternate" hreflang="{{.Lang}}" href="{{.Canonical}}">{{end}}
+<link rel="alternate" hreflang="x-default" href="{{.Default}}">{{end}}
 </head>
 <body>
 <header class="top"><div class="wrap">
 <a class="brand" href="{{.Home}}"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 4.5 6.8v8.4c0 7.2 4.9 12.4 11.5 14.3 6.6-1.9 11.5-7.1 11.5-14.3V6.8z"/><path class="tick" d="m10.5 16 3.8 3.8 7.4-7.6"/></svg>OpenGuard <span>Catalog</span></a>
-<nav><a href="{{.Home}}">Builds</a><a href="{{repo}}">Source</a><a href="{{repo}}/releases">Releases</a></nav>
+<nav><a href="{{.Home}}">{{t "nav.builds"}}</a><a href="{{howto}}">{{t "nav.how"}}</a><a href="{{repo}}">{{t "nav.source"}}</a><a href="{{repo}}/releases">{{t "nav.releases"}}</a>{{$l := .Lang}}<span class="langs">{{range .Alts}}{{if eq .Lang $l}}<b aria-current="true">{{.Name}}</b>{{else}}<a href="{{.Href}}" hreflang="{{.Lang}}" lang="{{.Lang}}">{{.Name}}</a>{{end}}{{end}}</span></nav>
 </div></header>
 <main class="wrap">
 {{end}}
 {{define "foot"}}
 </main>
 <footer><div class="wrap">
-<p>OpenGuard records how a specific file was analysed, changed and built, and what remains unknown. Nothing here certifies software as safe or free of vulnerabilities, and profiles are not security grades. Builds listed here are not official releases of the upstream projects.</p>
-<p>Static page: no scripts, no external resources, no tracking. Generated {{.}}. · <a href="{{repo}}">github.com/geniuskey/openguard</a></p>
+<p>{{t "foot.disclaimer"}}</p>
+<p>{{tf "foot.static" .}} · <a href="{{repo}}">github.com/geniuskey/openguard</a></p>
 </div></footer>
 </body>
 </html>

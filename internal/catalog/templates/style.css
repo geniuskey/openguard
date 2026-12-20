@@ -105,3 +105,5 @@ tr.changed td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .hero{padding-top:32px}.hero h1{font-size:27px}h1{font-size:26px}
 header nav{gap:12px}.brand span{display:none}
 }
+.langs{display:inline-flex;gap:8px;padding-left:14px;border-left:1px solid var(--line)}.langs b{color:var(--fg);font-weight:600}
+.how{margin:18px 0 0;font-size:14px}.how a{text-decoration:none}

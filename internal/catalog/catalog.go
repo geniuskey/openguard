@@ -101,9 +101,15 @@ type UsageSection struct {
 	Code  string `yaml:"code"`
 }
 
-// LoadUsage reads the usage file of a program version; nil when there is none.
-func LoadUsage(catalogDir, programID, version string) (*Usage, error) {
-	data, err := os.ReadFile(filepath.Join(catalogDir, "usage", programID+"-"+version+".yaml"))
+// LoadUsage reads the usage file of a program version in a language:
+// <program>-<version>.<lang>.yaml, or <program>-<version>.yaml for the
+// default language and as the fallback. nil when there is none.
+func LoadUsage(catalogDir, programID, version, lang string) (*Usage, error) {
+	base := filepath.Join(catalogDir, "usage", programID+"-"+version)
+	data, err := os.ReadFile(base + "." + lang + ".yaml")
+	if os.IsNotExist(err) {
+		data, err = os.ReadFile(base + ".yaml")
+	}
 	if os.IsNotExist(err) {
 		return nil, nil
 	} else if err != nil {
@@ -289,31 +295,47 @@ func groupEntries(entries []Entry) []Group {
 	return groups
 }
 
-// Build renders the static site. baseURL (e.g. https://openguard.euiyun.com)
-// is optional; when set, canonical links, /sitemap.xml and /robots.txt are
-// written as well.
+// Build renders the static site, once per language: the default language at
+// the site root, every other one under /<lang>/. baseURL (e.g.
+// https://openguard.euiyun.com) is optional; when set, canonical and
+// alternate-language links, /sitemap.xml and /robots.txt are written as well.
 func Build(catalogDir, outDir, baseURL string) error {
 	baseURL = strings.TrimRight(baseURL, "/")
-	// Deployed (baseURL set), the host serves pages without ".html" and
-	// redirects the .html form; local builds keep file names that work
-	// when opened from disk.
-	page := func(path string) string {
-		if baseURL == "" {
-			return path + ".html"
-		}
-		return path
-	}
-	home := func(root string) string {
-		if baseURL == "" {
-			return root + "index.html"
-		}
-		return "/"
-	}
 	entries, err := Load(catalogDir)
 	if err != nil {
 		return err
 	}
-	funcs := template.FuncMap{
+	// link is the href of a page of one language, from a page whose way back
+	// to the site root is root. path is "" for the home page or e.g.
+	// "entries/<id>". Deployed (baseURL set), the host serves pages without
+	// ".html" and redirects the .html form; local builds keep file names
+	// that work when opened from disk.
+	link := func(lang, root, path string) string {
+		if baseURL != "" {
+			return "/" + prefix(lang) + path
+		}
+		if path == "" {
+			path = "index"
+		}
+		return root + prefix(lang) + path + ".html"
+	}
+	canon := func(lang, path string) string {
+		if baseURL == "" {
+			return ""
+		}
+		return baseURL + "/" + prefix(lang) + path
+	}
+	type alt struct{ Lang, Name, Href, Canonical string }
+	// head is the data of the shared page header.
+	head := func(lang, title, root, path string) map[string]any {
+		var alts []alt
+		for _, l := range languages {
+			alts = append(alts, alt{l, tr(l, "lang.name"), link(l, root, path), canon(l, path)})
+		}
+		return map[string]any{"Lang": lang, "Title": title, "Root": root, "Home": link(lang, root, ""),
+			"Canonical": canon(lang, path), "Default": canon(languages[0], path), "Alts": alts}
+	}
+	common := template.FuncMap{
 		"short": func(s string) string {
 			if len(s) > 12 {
 				return s[:12]
@@ -328,16 +350,10 @@ func Build(catalogDir, outDir, baseURL string) error {
 			}
 			return s
 		},
-		"statusLabel": statusLabel,
 		"resultClass": func(s string) string { return "r-" + strings.ReplaceAll(s, "_", "-") },
 		"base":        filepath.Base,
 		"add":         func(a, b int) int { return a + b },
-		"head": func(title, root, canonical string) map[string]string {
-			return map[string]string{"Title": title, "Root": root, "Canonical": canonical, "Home": home(root)}
-		},
-		"page": page,
-		"home": home,
-		"repo": func() string { return repoURL },
+		"repo":        func() string { return repoURL },
 		"applied": func(r Record) int {
 			n := 0
 			for _, p := range r.Policies {
@@ -365,16 +381,6 @@ func Build(catalogDir, outDir, baseURL string) error {
 			}
 			return n
 		},
-		"canon": func(path string) string {
-			if baseURL == "" {
-				return ""
-			}
-			return baseURL + "/" + path
-		},
-	}
-	t, err := template.New("").Funcs(funcs).ParseFS(templates, "templates/*.html")
-	if err != nil {
-		return err
 	}
 	css, _ := templates.ReadFile("templates/style.css")
 	if err := os.MkdirAll(filepath.Join(outDir, "entries"), 0o755); err != nil {
@@ -383,32 +389,56 @@ func Build(catalogDir, outDir, baseURL string) error {
 	_ = os.WriteFile(filepath.Join(outDir, "style.css"), css, 0o644)
 	icon, _ := templates.ReadFile("templates/favicon.svg")
 	_ = os.WriteFile(filepath.Join(outDir, "favicon.svg"), icon, 0o644)
-	render := func(name, file string, data any) error {
-		var b bytes.Buffer
-		if err := t.ExecuteTemplate(&b, name, data); err != nil {
-			return err
-		}
-		return fsutil.WriteFile(filepath.Join(outDir, file), b.Bytes())
-	}
 	gen := time.Now().UTC().Format(time.RFC3339)
-	if err := render("index.html", "index.html", map[string]any{"Groups": groupEntries(entries), "Generated": gen}); err != nil {
-		return err
-	}
-	for _, e := range entries {
-		usage, err := LoadUsage(catalogDir, e.Latest.ProgramID, e.Latest.Upstream.Version)
+	groups := groupEntries(entries)
+	for _, lang := range languages {
+		lang := lang
+		funcs := template.FuncMap{}
+		for k, v := range common {
+			funcs[k] = v
+		}
+		for k, v := range langFuncs(lang) {
+			funcs[k] = v
+		}
+		funcs["head"] = func(title, root, path string) map[string]any { return head(lang, title, root, path) }
+		funcs["link"] = func(root, path string) string { return link(lang, root, path) }
+		funcs["howto"] = func() string { return repoURL + "/blob/main/docs/" + tr(lang, "doc.how") }
+		t, err := template.New("").Funcs(funcs).ParseFS(templates, "templates/*.html")
 		if err != nil {
 			return err
 		}
-		if err := render("entry.html", filepath.Join("entries", e.ID+".html"), map[string]any{"E": e, "R": e.Latest, "Usage": usage, "Generated": gen}); err != nil {
+		render := func(name, file string, data any) error {
+			var b bytes.Buffer
+			if err := t.ExecuteTemplate(&b, name, data); err != nil {
+				return err
+			}
+			return fsutil.WriteFile(filepath.Join(outDir, filepath.FromSlash(prefix(lang)+file)), b.Bytes())
+		}
+		// way back to the site root from a page of this language
+		root := strings.Repeat("../", strings.Count(prefix(lang), "/"))
+		if err := render("index.html", "index.html", map[string]any{"Groups": groups, "Generated": gen, "Root": root}); err != nil {
 			return err
 		}
+		for _, e := range entries {
+			usage, err := LoadUsage(catalogDir, e.Latest.ProgramID, e.Latest.Upstream.Version, lang)
+			if err != nil {
+				return err
+			}
+			if err := render("entry.html", "entries/"+e.ID+".html", map[string]any{"E": e, "R": e.Latest, "Usage": usage, "Generated": gen, "Root": root + "../"}); err != nil {
+				return err
+			}
+		}
 	}
-	if err := fsutil.WriteFile(filepath.Join(outDir, "404.html"), []byte(`<!DOCTYPE html>
+	notFound := `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'">
 <title>Not found · OpenGuard Catalog</title><link rel="stylesheet" href="/style.css"></head>
-<body><main><h1>Not found</h1><p><a href="/">OpenGuard Catalog</a></p></main></body></html>
-`)); err != nil {
+<body><main class="wrap">`
+	for _, l := range languages {
+		notFound += fmt.Sprintf(`<h1 lang="%s">%s</h1><p lang="%s"><a href="/%s">%s</a></p>`, l, tr(l, "notfound"), l, prefix(l), tr(l, "site.title"))
+	}
+	notFound += "</main></body></html>\n"
+	if err := fsutil.WriteFile(filepath.Join(outDir, "404.html"), []byte(notFound)); err != nil {
 		return err
 	}
 	// reports are served as static files next to the pages
@@ -428,34 +458,27 @@ func Build(catalogDir, outDir, baseURL string) error {
 		return nil
 	}
 	var sm strings.Builder
-	sm.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n")
-	fmt.Fprintf(&sm, "  <url><loc>%s/</loc><lastmod>%s</lastmod></url>\n", baseURL, gen[:10])
+	sm.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">\n")
+	url := func(path, lastmod string) {
+		for _, l := range languages {
+			fmt.Fprintf(&sm, "  <url><loc>%s</loc><lastmod>%s</lastmod>", canon(l, path), lastmod)
+			for _, a := range languages {
+				fmt.Fprintf(&sm, "<xhtml:link rel=\"alternate\" hreflang=\"%s\" href=\"%s\"/>", a, canon(a, path))
+			}
+			fmt.Fprintf(&sm, "<xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"%s\"/></url>\n", canon(languages[0], path))
+		}
+	}
+	url("", gen[:10])
 	for _, e := range entries {
 		lm := e.Latest.AnalysedAt
 		if len(lm) >= 10 {
 			lm = lm[:10]
 		}
-		fmt.Fprintf(&sm, "  <url><loc>%s/entries/%s</loc><lastmod>%s</lastmod></url>\n", baseURL, e.ID, lm)
+		url("entries/"+e.ID, lm)
 	}
 	sm.WriteString("</urlset>\n")
 	if err := fsutil.WriteFile(filepath.Join(outDir, "sitemap.xml"), []byte(sm.String())); err != nil {
 		return err
 	}
 	return fsutil.WriteFile(filepath.Join(outDir, "robots.txt"), []byte("Sitemap: "+baseURL+"/sitemap.xml\n"))
-}
-
-func statusLabel(s string) string {
-	switch s {
-	case "review_pending":
-		return "Review pending — no binary published"
-	case "approved":
-		return "Reviewed and approved"
-	case "rejected":
-		return "Rejected"
-	case "revoked":
-		return "REVOKED — do not use"
-	case "superseded":
-		return "Superseded"
-	}
-	return s
 }

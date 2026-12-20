@@ -6,9 +6,13 @@
 | `reports/<entry>/<run-id>/` | `openguard catalog add` | Copies of `SECURITY_REPORT.md`, `report.json`, `NETWORK_REPORT.json`, `SHA256SUMS` |
 | `reviews/<entry>/<run-id>.yaml` | **a person** | Review decision (see below) |
 | `usage/<program>-<version>.yaml` | **a person** | How to use the builds of that version: shown on the entry pages and added to the release notes |
+| `usage/<program>-<version>.<lang>.yaml` | **a person** | The same in another language of the site (e.g. `.ko.yaml`); pages of that language fall back to the English file |
 
-`openguard catalog build` renders `site/` from these files. The site has no
-JavaScript and loads no external resources.
+`openguard catalog build` renders `site/` from these files, once per
+language: English at `/`, Korean at `/ko/`. The site's own words are
+translated (`internal/catalog/i18n.go`); text that comes from a report (check
+titles, findings, limitations) stays in English, and the Korean pages say so.
+The site has no JavaScript and loads no external resources.
 
 Rules applied at build time:
 

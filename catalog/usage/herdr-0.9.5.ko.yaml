@@ -1,0 +1,35 @@
+# herdr 0.9.5 OpenGuard 빌드 사용법 (한국어). 카탈로그의 한국어 항목 페이지에
+# 표시됩니다. 영어판(herdr-0.9.5.yaml)과 같은 내용을 유지하세요. 릴리스 노트는
+# 영어판을 씁니다.
+title: 이 빌드 사용하기
+sections:
+  - title: 설치
+    text: >-
+      Linux: 릴리스 파일이 herdr 실행 파일 그 자체입니다. Windows: 패키지 zip을
+      풀고 conpty 폴더를 herdr.exe 옆에 그대로 두세요. herdr가 터미널을 시작할 때
+      필요합니다.
+    code: |
+      # Linux x86_64 (ARM이면 ...-linux-aarch64)
+      chmod +x openguard-herdr-0.9.5-offline-linux-x86_64
+      mv openguard-herdr-0.9.5-offline-linux-x86_64 ~/.local/bin/herdr
+  - title: 원격 호스트 (herdr --remote)
+    text: >-
+      herdr --remote는 upstream herdr와 똑같이 동작합니다. 다만 이 빌드는 원격
+      호스트에 herdr를 내려받지 않습니다. 이미 herdr 0.9.5가 설치된 호스트에는
+      그대로 붙고, 클라이언트와 같은 플랫폼의 Linux 호스트는 클라이언트에 있는
+      파일로 설치합니다. 그 밖의 호스트(다른 아키텍처, Windows 호스트)는 릴리스에서
+      그 호스트용 파일을 받아 HERDR_REMOTE_BINARY로 지정하세요. 첫 연결에만
+      필요하고, 그다음부터는 설치된 파일을 씁니다.
+    code: |
+      # Linux 클라이언트 -> Linux aarch64 호스트
+      HERDR_REMOTE_BINARY=./openguard-herdr-0.9.5-offline-linux-aarch64 herdr --remote user@arm-host
+
+      # Windows 호스트(항상 패키지 zip으로 설치), PowerShell:
+      $env:HERDR_REMOTE_BINARY = "C:\dl\openguard-herdr-0.9.5-offline-windows-x86_64.zip"
+      herdr --remote user@win-host
+  - title: 참고
+    text: >-
+      원격 호스트에도 upstream herdr가 아니라 이 빌드를 설치하세요. upstream
+      원격 서버는 herdr.dev로 스스로 요청을 보냅니다. 원격 연결은 격리된 테스트
+      환경 안의 loopback SSH 원격으로 검증했습니다(설치, 세션 보기, 입력). 실제
+      SSH 서버로는 검증하지 않았고, SSH 인증 자체는 테스트 범위가 아닙니다.

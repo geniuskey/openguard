@@ -1,48 +1,49 @@
-{{template "head" (head "Catalog" "" (canon ""))}}
+{{template "head" (head (t "index.title") .Root "")}}
 <section class="hero">
-<p class="eyebrow">Inspect before you trust. Harden before you distribute.</p>
-<h1>Open-source builds you can check, not just trust</h1>
-<p class="lede">Each build here is one pinned upstream version, rebuilt from source with a small reviewed patch set, and run side by side with the original in isolated environments. Every check, change and observation is published with it — including what could not be checked.</p>
+<p class="eyebrow">{{t "index.eyebrow"}}</p>
+<h1>{{t "index.h1"}}</h1>
+<p class="lede">{{t "index.lede"}}</p>
 <ol class="steps">
-<li><b>Pin</b><span>exact tag, commit and file hashes</span></li>
-<li><b>Analyse</b><span>source, dependencies and the released binary</span></li>
-<li><b>Patch &amp; rebuild</b><span>per profile, from source, with no network</span></li>
-<li><b>Observe</b><span>original and build, in sandboxes and VMs</span></li>
-<li><b>Review</b><span>a person signs off before any download is linked</span></li>
+<li><b>{{t "step.pin"}}</b><span>{{t "step.pin.d"}}</span></li>
+<li><b>{{t "step.analyse"}}</b><span>{{t "step.analyse.d"}}</span></li>
+<li><b>{{t "step.rebuild"}}</b><span>{{t "step.rebuild.d"}}</span></li>
+<li><b>{{t "step.observe"}}</b><span>{{t "step.observe.d"}}</span></li>
+<li><b>{{t "step.review"}}</b><span>{{t "step.review.d"}}</span></li>
 </ol>
+<p class="how"><a href="{{howto}}">{{t "index.how"}}</a></p>
 </section>
 
-<h2 class="sect">Builds</h2>
+<h2 class="sect">{{t "index.builds"}}</h2>
 {{range .Groups}}
 <article class="card">
 <div class="card-head">
 <div>
 <h3>{{.Program}} <span class="ver">{{.Version}}</span> <span class="badge profile">{{.Profile.Title}}</span></h3>
-<p class="small">Upstream <a href="{{.Repo}}">{{.Repo}}</a> · commit <code>{{short .Commit}}</code> · {{.License}}</p>
+<p class="small">{{t "index.upstream"}} <a href="{{.Repo}}">{{.Repo}}</a> · {{t "index.commit"}} <code>{{short .Commit}}</code> · {{.License}}</p>
 </div>
-{{if .Download}}<a class="btn" href="{{.Download}}">Get the release</a>{{end}}
+{{if .Download}}<a class="btn" href="{{.Download}}">{{t "index.release"}}</a>{{end}}
 </div>
 <p class="desc">{{.Profile.Description}}</p>
 <div class="scroll"><table class="list builds">
-<thead><tr><th>Platform</th><th>Status</th><th>Gate</th><th class="num">Checks</th><th>Analysed</th><th>Re-review</th><th></th></tr></thead>
+<thead><tr><th>{{t "col.platform"}}</th><th>{{t "col.status"}}</th><th>{{t "col.gate"}}</th><th class="num">{{t "col.checks"}}</th><th>{{t "col.analysed"}}</th><th>{{t "col.rereview"}}</th><th></th></tr></thead>
 <tbody>
-{{range .Entries}}{{$r := .Latest}}
+{{range .Entries}}{{$r := .Latest}}{{$href := link $.Root (printf "entries/%s" .ID)}}
 <tr class="st-{{$r.Status}}">
-<td><a class="plat" href="{{page (printf "entries/%s" .ID)}}">{{$r.Platform}}</a></td>
+<td><a class="plat" href="{{$href}}">{{$r.Platform}}</a></td>
 <td><span class="badge b-{{$r.Status}}">{{statusLabel $r.Status}}</span></td>
-<td><span class="badge g-{{$r.Gate.Status}}">{{$r.Gate.Status}}</span></td>
+<td><span class="badge g-{{$r.Gate.Status}}">{{term $r.Gate.Status}}</span></td>
 <td class="num">{{len $r.Checks}}</td>
 <td>{{date $r.AnalysedAt}}</td>
-<td>{{if .Expired}}<span class="badge b-revoked">overdue {{$r.ReviewBy}}</span>{{else if $r.ReviewBy}}{{$r.ReviewBy}}{{else}}<span class="muted">—</span>{{end}}</td>
-<td class="go"><a href="{{page (printf "entries/%s" .ID)}}">Report →</a></td>
+<td>{{if .Expired}}<span class="badge b-revoked">{{tf "index.overdue" $r.ReviewBy}}</span>{{else if $r.ReviewBy}}{{$r.ReviewBy}}{{else}}<span class="muted">—</span>{{end}}</td>
+<td class="go"><a href="{{$href}}">{{t "index.report"}}</a></td>
 </tr>{{end}}
 </tbody></table></div>
 </article>
-{{else}}<p class="empty">No records yet.</p>{{end}}
+{{else}}<p class="empty">{{t "index.empty"}}</p>{{end}}
 
 <section class="notes">
-<div><h3>What “approved” means</h3><p>A person read the report, the patches, the licences and the use of names, and recorded a decision. Binaries are linked only after that. It is not a certificate of safety.</p></div>
-<div><h3>Not official releases</h3><p>These are modified builds, named and marked as such. Use the upstream project for its official releases and support.</p></div>
-<div><h3>Machine-readable</h3><p>Everything on these pages is in <a href="catalog.json">catalog.json</a>, and each build links its raw <code>report.json</code> and <code>SHA256SUMS</code>.</p></div>
+<div><h3>{{t "note.approved.h"}}</h3><p>{{t "note.approved"}}</p></div>
+<div><h3>{{t "note.official.h"}}</h3><p>{{t "note.official"}}</p></div>
+<div><h3>{{t "note.machine.h"}}</h3><p>{{t "note.machine.a"}} <a href="{{.Root}}catalog.json">catalog.json</a>{{t "note.machine.b"}} <code>report.json</code> {{t "note.machine.c"}} <code>SHA256SUMS</code>{{t "note.machine.d"}}</p></div>
 </section>
 {{template "foot" .Generated}}

@@ -42,8 +42,8 @@ plus:
 | `run.json` | Digest of every input (recipe, patches, source, images, dependencies) and output, plus every container invocation with its isolation settings |
 
 And a static catalog site (`openguard catalog build`) that shows the
-status, gate, review date and reports of each entry. Binaries are linked only
-after a recorded human review.
+status, gate, review date and reports of each entry, in English and Korean
+(`/` and `/ko/`). Binaries are linked only after a recorded human review.
 
 ## Quick start
 
@@ -146,6 +146,8 @@ One run is one target platform (`linux/x86_64`, `linux/aarch64`,
   unverified, high-severity or unreviewed keeps it on `hold`. Publication
   always needs a person.
 
+The rules behind these decisions (which programs, what may be changed, when
+a result counts, who publishes): [docs/how-it-works.md](docs/how-it-works.md).
 Details: [docs/architecture.md](docs/architecture.md). Plan and roadmap:
 [docs/development-plan.md](docs/development-plan.md). Policies and profiles:
 [docs/policies.md](docs/policies.md).

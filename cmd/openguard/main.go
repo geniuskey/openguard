@@ -407,7 +407,7 @@ func cmdCatalog(args []string) error {
 		if err := fs.Parse(args[3:]); err != nil {
 			return err
 		}
-		u, err := catalog.LoadUsage(*dir, args[1], args[2])
+		u, err := catalog.LoadUsage(*dir, args[1], args[2], "en")
 		if err != nil || u == nil {
 			return err
 		}
