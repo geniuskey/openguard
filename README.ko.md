@@ -28,6 +28,7 @@ OpenGuard는 백신이나 공식 인증이 **아니며**, 어떤 보증도 하�
 ## 빠른 시작
 
 필요 환경: Docker(macOS/Windows는 Docker Desktop, Linux는 Docker Engine), Go 1.23 이상, git, 디스크 약 5 GB
+새 빌더·관찰용 이미지를 만들면 바로 전 이미지 하나만 남기고 더 오래된 것은 자동으로 지웁니다.
 
 ```sh
 go build -o bin/ ./cmd/...                               # openguard, og-observe

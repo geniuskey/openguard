@@ -49,6 +49,8 @@ status, gate, review date and reports of each entry, in English and Korean
 
 Requirements: Docker (Docker Desktop on macOS/Windows, or Docker Engine on
 Linux), Go ≥ 1.23, git, and about 5 GB of disk space for images and caches.
+After building a new builder or observer image, OpenGuard keeps the previous
+one and removes older ones.
 
 ```sh
 go build -o bin/ ./cmd/...                               # openguard and og-observe

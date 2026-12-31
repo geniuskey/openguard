@@ -83,6 +83,7 @@ func (c *Ctx) observerImage(stage string, env Environment) (string, error) {
 			Context: ctxDir, Platform: plat, Args: map[string]string{"BASE_IMAGE": env.Base}}, lf); err != nil {
 			return "", err
 		}
+		c.pruneImages(stage, tag)
 	}
 	id, _ := sandbox.Docker(c.Context, "image", "inspect", "--format", "{{.Id}}", tag)
 	c.Run.Manifest.Images["observer."+env.ID] = tag + "@" + strings.TrimSpace(id)

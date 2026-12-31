@@ -62,6 +62,7 @@ func (c *Ctx) builderImage(stage, dockerfile, platform string) (tag, ref, dfSum,
 		if err != nil {
 			return
 		}
+		c.pruneImages(stage, tag)
 	}
 	id, _ := sandbox.Docker(c.Context, "image", "inspect", "--format", "{{.Id}}", tag)
 	ref = tag + "@" + strings.TrimSpace(id)
